@@ -33,7 +33,10 @@ export async function hasPermission<R extends Resource>(resource: R, action: Act
   return result.success;
 }
 
-/** Admin-only screens and actions (employees, logins, roles): no session → /login, not an admin → /forbidden. */
+/**
+ * Admin-only screens and actions (employees, logins, roles, access log): no session → /login, not an admin → /forbidden.
+ * Logs the check as permission `admin` (`logAccess`), granted or denied.
+ */
 export async function requireAdmin() {
   const session = await requireSession();
   const granted = roleList(session.user.role).includes("admin");
@@ -42,7 +45,10 @@ export async function requireAdmin() {
   return session;
 }
 
-/** Every Server Action and page calls this first: no session → /login, no permission → /forbidden. */
+/**
+ * Every Server Action and page calls this first: no session → /login, no permission → /forbidden.
+ * Logs the check as `resource.action` (`logAccess`), granted or denied.
+ */
 export async function requirePermission<R extends Resource>(resource: R, action: Action<R>) {
   const session = await requireSession();
   const granted = await hasPermission(resource, action);
