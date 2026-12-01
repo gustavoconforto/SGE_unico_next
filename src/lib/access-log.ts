@@ -1,5 +1,6 @@
 import "server-only";
 
+import { lt, sql } from "drizzle-orm";
 import { headers } from "next/headers";
 import { after } from "next/server";
 import { cache } from "react";
@@ -26,5 +27,20 @@ export const logAccess = cache(async (userId: string, permission: string, grante
     url: requestHeaders.get(REQUEST_URL_HEADER) ?? "",
     ipAddress: clientIp(requestHeaders),
   };
-  after(() => db.insert(auditAccesslog).values(row));
+  after(async () => {
+    await db.insert(auditAccesslog).values(row);
+    await purgeExpiredAccessLog();
+  });
 });
+
+/** Deletes rows older than the retention period (6 months); returns how many. */
+export async function purgeExpiredAccessLog(): Promise<number> {
+  const deleted = await db
+    .delete(auditAccesslog)
+    .where(lt(auditAccesslog.createdAt, sql`now() - ${ACCESS_LOG_RETENTION}::interval`))
+    .returning({ id: auditAccesslog.id });
+  return deleted.length;
+}
+
+// IP tied to a user is personal data (LGPD): keep it only this long
+const ACCESS_LOG_RETENTION = "6 months";

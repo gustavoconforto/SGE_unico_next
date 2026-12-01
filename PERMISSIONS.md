@@ -87,12 +87,13 @@ Columns: **Adm** admin · **Sec** secretaria · **Fin** financeiro · **Coo** co
 
 ## Recursos humanos
 
-| Item         | Route              | Permission       | Adm | Sec | Fin | Coo | Pro |
-| ------------ | ------------------ | ---------------- | :-: | :-: | :-: | :-: | :-: |
-| Funcionários | `/employees`       | `employees.view` |  ✓  |     |     |     |     |
-| Cargos       | `/employees/roles` | `employees.view` |  ✓  |     |     |     |     |
+| Item          | Route              | Permission       | Adm | Sec | Fin | Coo | Pro |
+| ------------- | ------------------ | ---------------- | :-: | :-: | :-: | :-: | :-: |
+| Funcionários  | `/employees`       | `employees.view` |  ✓  |     |     |     |     |
+| Cargos        | `/employees/roles` | `employees.view` |  ✓  |     |     |     |     |
+| Log de acesso | `/access-log`      | `employees.view` |  ✓  |     |     |     |     |
 
-The sidebar checks `employees.view` (only `admin` holds it); both pages call `requireAdmin()` instead of
+The sidebar checks `employees.view` (only `admin` holds it); the pages call `requireAdmin()` instead of
 `requirePermission()`.
 
 ## Configuração de matrícula
