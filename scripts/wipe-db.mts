@@ -2,13 +2,18 @@
 // loads the test seed (staff training). Asks you to type the host first, since every row (users included) is lost.
 import "dotenv/config";
 import { createInterface } from "node:readline/promises";
-import { sql } from "drizzle-orm";
-import { migrate } from "drizzle-orm/postgres-js/migrator";
 
 const withSeed = process.argv.includes("--seed");
 const host = new URL(process.env.DATABASE_URL ?? "").hostname;
 if (host.includes("-pooler")) {
   console.error(`${host} is Neon's pooled URL: run db:wipe with the direct one.`);
+  process.exit(1);
+}
+
+const { DEFAULT_SEED_PASSWORD, recreateDatabase } = await import("./seed.mjs");
+// The seeded logins (admin included) are reachable on the public URL, and the default password is in this repo
+if (withSeed && [undefined, "", DEFAULT_SEED_PASSWORD].includes(process.env.SEED_PASSWORD)) {
+  console.error("Set SEED_PASSWORD to a strong password (not the default) before seeding a remote database.");
   process.exit(1);
 }
 
@@ -22,17 +27,6 @@ if (answer.trim() !== host) {
   process.exit(1);
 }
 
-const { db } = await import("../src/db");
-await db.execute(sql`drop schema if exists public cascade`);
-await db.execute(sql`drop schema if exists drizzle cascade`);
-await db.execute(sql`create schema public`);
-await migrate(db, { migrationsFolder: "drizzle" });
-console.log("Schema recreated from drizzle/.");
-
-if (withSeed) {
-  const { seed } = await import("./seed.mjs");
-  await seed();
-} else {
-  console.log("No users exist now: run `npm run create-admin` next.");
-}
+await recreateDatabase(withSeed);
+if (!withSeed) console.log("No users exist now: run `npm run create-admin` next.");
 process.exit(0);
