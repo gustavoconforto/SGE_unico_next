@@ -29,4 +29,13 @@ describe("permission checks", () => {
     await expect(requireAdmin()).rejects.toThrow("redirect /forbidden");
     expect(logAccess).toHaveBeenCalledWith("u1", "ana", "admin", false);
   });
+
+  it("denies admin when Postgres no longer has it, though the cached session still says admin", async () => {
+    session.user.role = "admin";
+    try {
+      await expect(requireAdmin()).rejects.toThrow("redirect /forbidden");
+    } finally {
+      session.user.role = "user";
+    }
+  });
 });

@@ -15,6 +15,7 @@ import { deleteAndRedirect } from "@/lib/crud";
 import { applyLoginPlan, loginPlan, ownerLogin, usernameTaken } from "@/lib/login";
 import { checkbox, type FormState, foreignKey, parseForm } from "@/lib/form";
 import { personFields, personUniqueError } from "@/lib/person";
+import { user } from "@/db/schema/auth";
 import { auth } from "@/lib/auth";
 import { requireAdmin } from "@/lib/authorization";
 import { type AssignableRole, ROLE_LABELS } from "@/lib/permissions";
@@ -93,6 +94,11 @@ export async function setUserRoles(userId: string, formData: FormData) {
     .getAll("role")
     .filter((r): r is AssignableRole => typeof r === "string" && Object.hasOwn(ROLE_LABELS, r));
   if (userId === session.user.id && !picked.includes("admin")) redirect("/employees?msg=own_admin");
+  const [login] = await db
+    .select({ guardianId: user.guardianId, studentId: user.studentId })
+    .from(user)
+    .where(eq(user.id, userId));
+  if (login?.guardianId != null || login?.studentId != null) redirect("/forbidden");
   await auth.api.setRole({ body: { userId, role: picked.length ? picked : "user" }, headers: await headers() });
   redirect("/employees?msg=updated");
 }

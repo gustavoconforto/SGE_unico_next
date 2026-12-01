@@ -1,4 +1,4 @@
-import { asc, count, eq, sql } from "drizzle-orm";
+import { and, asc, count, eq, isNull, sql } from "drizzle-orm";
 import type { Metadata } from "next";
 import { ListPage, ListRow } from "@/components/list-page";
 import { db } from "@/db";
@@ -14,7 +14,11 @@ export const metadata: Metadata = { title: "Funcionários" };
 export default async function EmployeeListPage({ searchParams }: PageProps<"/employees">) {
   const sp = await searchParams;
   await requireAdmin();
-  const where = searchWhere(param(sp, "q"), [employee.name, employee.cpf, role.role, user.name, user.username]);
+  const where = and(
+    isNull(user.guardianId),
+    isNull(user.studentId),
+    searchWhere(param(sp, "q"), [employee.name, employee.cpf, role.role, user.name, user.username]),
+  );
   const page = pageParam(sp);
   const name = sql<string>`coalesce(${employee.name}, ${user.name})`;
   // Full join: employees without a login and logins without an employee (create-admin) both show up
