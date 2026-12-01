@@ -59,7 +59,7 @@ export default async function GradeEntryPage({ searchParams }: PageProps<"/grade
   const { klass, subject, period } = s.selected;
   const sheet = klass && subject && period ? await loadSheet(klass, subject, period) : null;
   const [staff, locks] = sheet
-    ? await Promise.all([hasPermission("grades", "manage"), allLocks()])
+    ? await Promise.all([hasPermission("grades", "manage"), allLocks(sheet.schoolYearId)])
     : [true, new Set<string>()];
   const locked = locks.has(`${subject}:${period}`);
   const query = new URLSearchParams({

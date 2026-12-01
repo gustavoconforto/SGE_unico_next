@@ -8,7 +8,6 @@ import {
   classesClass as klass,
   enrollmentsEnrollment as enrollment,
   enrollmentsEnrollmenttype as enrollmentType,
-  enrollmentsSchoolyear as year,
   portalAlert as alert,
   studentsGuardianassociation as link,
   studentsStudent as student,
@@ -86,17 +85,13 @@ export async function portalAlerts(classIds: number[], limit = 20) {
     .limit(limit);
 }
 
-/**
- * The start (YYYY-MM-DD) of the enrollment's school year, or null when the viewer may not see the enrollment:
- * the check before showing its grades.
- */
-export async function viewerEnrollmentYearStart(viewer: PortalViewer, enrollmentId: number) {
+/** The enrollment's school year id, or null when the viewer may not see the enrollment: the check before showing its grades. */
+export async function viewerEnrollmentYear(viewer: PortalViewer, enrollmentId: number) {
   const [row] = await db
-    .select({ begins: year.begins })
+    .select({ id: enrollmentType.schoolYearId })
     .from(enrollment)
     .innerJoin(enrollmentType, eq(enrollment.enrollmentTypeId, enrollmentType.id))
-    .innerJoin(year, eq(enrollmentType.schoolYearId, year.id))
     .where(and(eq(enrollment.id, enrollmentId), visible(enrollment.studentId, viewer)))
     .limit(1);
-  return row?.begins ?? null;
+  return row?.id ?? null;
 }

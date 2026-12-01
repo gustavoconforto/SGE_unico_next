@@ -789,19 +789,25 @@ export const gradesExamtype = pgTable("grades_examtype", {
 	check("grades_examtype_order_check", sql`"order" >= 0`),
 ]);
 
-// Not in Django: a row closes a subject's bimester (5 = final recovery) to teachers; staff can still edit (grade-lock.ts).
+// Not in Django: a row closes a subject's bimester (5 = final recovery) of a school year to teachers; staff can still edit (grade-lock.ts).
 export const gradesGradelock = pgTable("grades_gradelock", {
 	id: bigint({ mode: "number" }).primaryKey().generatedByDefaultAsIdentity(),
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).notNull().$defaultFn(() => new Date().toISOString()),
+	schoolYearId: bigint("school_year_id", { mode: "number" }).notNull(),
 	subjectId: bigint("subject_id", { mode: "number" }).notNull(),
 	bimester: smallint().notNull(),
 }, (table) => [
+	foreignKey({
+			columns: [table.schoolYearId],
+			foreignColumns: [enrollmentsSchoolyear.id],
+			name: "grades_gradelock_school_year_id_fk_enrollments_schoolyear_id"
+		}).onDelete("cascade"),
 	foreignKey({
 			columns: [table.subjectId],
 			foreignColumns: [gradesSubject.id],
 			name: "grades_gradelock_subject_id_fk_grades_subject_id"
 		}).onDelete("cascade"),
-	unique("unique_grade_lock").on(table.subjectId, table.bimester),
+	unique("unique_grade_lock").on(table.schoolYearId, table.subjectId, table.bimester),
 	check("grade_lock_bimester_range", sql`(bimester >= 1) AND (bimester <= 5)`),
 ]);
 

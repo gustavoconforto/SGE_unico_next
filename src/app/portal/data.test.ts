@@ -20,9 +20,8 @@ import { applyLoginPlan, ownerLogin } from "@/lib/login";
 vi.mock("server-only", () => ({}));
 vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
 
-const { portalAlerts, viewerEnrollmentYearStart, portalStudents } = await import("./data");
+const { portalAlerts, viewerEnrollmentYear, portalStudents } = await import("./data");
 const { loadReportCard } = await import("../(app)/grades/report");
-const { allLocks } = await import("@/lib/grade-lock");
 const { alertSubscriptions } = await import("@/lib/push");
 
 // Writes rows: never against anything but a local database
@@ -94,8 +93,8 @@ describe.skipIf(!local)("portal (guardians and students)", () => {
   });
 
   it("opens grades only for an enrollment of the guardian's own student", async () => {
-    expect(await viewerEnrollmentYearStart(guardian0(), enrollmentId)).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-    expect(await viewerEnrollmentYearStart({ kind: "guardian", guardianId: ids[1] }, enrollmentId)).toBeNull();
+    expect(await viewerEnrollmentYear(guardian0(), enrollmentId)).toEqual(expect.any(Number));
+    expect(await viewerEnrollmentYear({ kind: "guardian", guardianId: ids[1] }, enrollmentId)).toBeNull();
   });
 
   it("hides every grade the filter doesn't show (guardians: unlocked bimesters)", async () => {
@@ -104,10 +103,6 @@ describe.skipIf(!local)("portal (guardians and students)", () => {
     expect(all.rows.some((r) => r.bimesters.some((b) => b !== null))).toBe(true);
     const hidden = (await loadReportCard(graded.id, () => false))!;
     expect(hidden.rows.every((r) => r.bimesters.every((b) => b === null) && r.recovery === null)).toBe(true);
-  });
-
-  it("counts only locks made since the school year began", async () => {
-    expect((await allLocks("2999-01-01")).size).toBe(0);
   });
 
   it("creates a portal login named by the CPF, with no staff role, that must change its password", async () => {
@@ -154,13 +149,13 @@ describe.skipIf(!local)("portal (guardians and students)", () => {
   it("shows a student only themself, and only their own enrollments' grades", async () => {
     const me = { kind: "student" as const, studentId };
     expect((await portalStudents(me)).map((s) => s.id)).toEqual([studentId]);
-    expect(await viewerEnrollmentYearStart(me, enrollmentId)).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(await viewerEnrollmentYear(me, enrollmentId)).toEqual(expect.any(Number));
     const [other] = await db
       .select({ id: enrollment.id })
       .from(enrollment)
       .where(ne(enrollment.studentId, studentId))
       .limit(1);
-    expect(await viewerEnrollmentYearStart(me, other.id)).toBeNull();
+    expect(await viewerEnrollmentYear(me, other.id)).toBeNull();
   });
 
   it("creates a student's portal login named by the matrícula, pushed to for their own class only", async () => {

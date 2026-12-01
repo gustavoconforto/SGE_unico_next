@@ -20,20 +20,25 @@ const row = (key: string) => {
 };
 
 /**
- * Applies only what this form changed (`shown` = the locks it loaded with), so a stale page can't undo a lock
- * someone else saved meanwhile.
+ * Applies only what this form changed to the school year's locks (`shown` = the locks it loaded with), so a stale
+ * page can't undo a lock someone else saved meanwhile.
  */
-export async function saveGradeLocks(formData: FormData) {
+export async function saveGradeLocks(schoolYearId: number, formData: FormData) {
   await requirePermission("grades", "manage");
   const shown = keys(formData, "shown");
   const checked = keys(formData, "lock");
   const removed = [...shown].filter((k) => !checked.has(k)).map(row);
-  const added = [...checked].filter((k) => !shown.has(k)).map(row);
+  const added = [...checked].filter((k) => !shown.has(k)).map((k) => ({ schoolYearId, ...row(k) }));
   await db.transaction(async (tx) => {
     if (removed.length)
       await tx
         .delete(lock)
-        .where(or(...removed.map((r) => and(eq(lock.subjectId, r.subjectId), eq(lock.bimester, r.bimester)))));
+        .where(
+          and(
+            eq(lock.schoolYearId, schoolYearId),
+            or(...removed.map((r) => and(eq(lock.subjectId, r.subjectId), eq(lock.bimester, r.bimester)))),
+          ),
+        );
     if (added.length) await tx.insert(lock).values(added).onConflictDoNothing();
   });
   redirect("/grades/locks?msg=updated");

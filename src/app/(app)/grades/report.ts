@@ -25,6 +25,7 @@ export async function loadReportCard(enrollmentId: number, shown?: (subjectId: n
       registration: student.registration,
       program: program.name,
       schoolYear: year.begins,
+      schoolYearId: year.id,
       className: klass.name,
       gradeLevel: klass.gradeLevel,
     })

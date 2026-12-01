@@ -26,12 +26,12 @@ export async function saveGradeSheet(
   formData: FormData,
 ): Promise<SheetState> {
   await requirePermission("grades", "edit");
-  const [sheet, staff, locks] = await Promise.all([
+  const [sheet, staff] = await Promise.all([
     loadSheet(selection.classId, selection.subjectId, selection.period),
     hasPermission("grades", "manage"),
-    allLocks(),
   ]);
   if (!sheet) redirect(`/grades/entry?${selection.query}`);
+  const locks = await allLocks(sheet.schoolYearId);
   const values = formValues(formData);
   const errors: FormErrors = {};
   const writes: { enrollmentId: number; examTypeId: number; score: string | null; savedId?: number }[] = [];

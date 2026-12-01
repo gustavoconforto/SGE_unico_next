@@ -19,7 +19,11 @@ export default async function StudentGradesPage({ searchParams }: PageProps<"/gr
   const active = card && card.enrollment.status === "A" ? card : null;
   await requirePermission("grades", "view");
   const [staff, canEdit, locks] = active
-    ? await Promise.all([hasPermission("grades", "manage"), hasPermission("grades", "edit"), allLocks()])
+    ? await Promise.all([
+        hasPermission("grades", "manage"),
+        hasPermission("grades", "edit"),
+        allLocks(active.enrollment.schoolYearId),
+      ])
     : [true, true, new Set<string>()];
   // The score inputs this user can't edit in a subject's row (view-only user, locked bimester or staff-only exam)
   const readOnly = (subjectId: number) =>
