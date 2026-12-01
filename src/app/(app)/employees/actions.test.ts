@@ -1,5 +1,6 @@
 // Employee logins against the dev database (gestao-pg): a reset signs the user out and forces a new password,
 // and deleting the employee (which deletes the login by FK cascade) is for another admin only.
+import { randomInt } from "node:crypto";
 import "dotenv/config";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
@@ -137,8 +138,8 @@ describe.skipIf(!local)("setUserRoles", () => {
       .values({
         name: "Test Portal Roles",
         sex: "M",
-        cpf: "",
-        rg: `r${Date.now()}`,
+        cpf: String(randomInt(1e10, 1e11)),
+        rg: `r${randomInt(1e12, 1e13)}`,
         issuingAuthority: "",
         nationality: "",
         placeOfBirth: "",
