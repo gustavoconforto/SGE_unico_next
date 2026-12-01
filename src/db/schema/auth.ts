@@ -82,6 +82,8 @@ export const auditAccesslog = pgTable(
       .notNull()
       .$defaultFn(() => new Date().toISOString()),
     userId: text("user_id").references(() => user.id, { onDelete: "set null" }),
+    // Username at check time: survives the login being deleted (user_id goes null)
+    username: text("username"),
     url: text("url").notNull(),
     permission: text("permission").notNull(),
     granted: boolean("granted").notNull(),

@@ -3,13 +3,11 @@ import type { Metadata } from "next";
 import { FilterDate, FilterSelect } from "@/components/list-controls";
 import { ListPage, ListRow } from "@/components/list-page";
 import { db } from "@/db";
-import { auditAccesslog as log, user } from "@/db/schema/auth";
+import { auditAccesslog as log } from "@/db/schema/auth";
 import { requireAdmin } from "@/lib/authorization";
-import { PAGE_SIZE, pageParam, param, searchWhere } from "@/lib/list";
+import { PAGE_SIZE, dateParam, pageParam, param, searchWhere } from "@/lib/list";
 
 export const metadata: Metadata = { title: "Log de acesso" };
-
-const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 const RESULTS = [
   ["1", "Permitido"],
@@ -29,13 +27,13 @@ export default async function AccessLogPage({ searchParams }: PageProps<"/access
   await requireAdmin();
   const sp = await searchParams;
   const granted = param(sp, "granted");
-  const from = param(sp, "from");
-  const to = param(sp, "to");
+  const from = dateParam(sp, "from");
+  const to = dateParam(sp, "to");
   const where = and(
-    searchWhere(param(sp, "q"), [user.username, user.name, log.url, log.permission, log.ipAddress]),
+    searchWhere(param(sp, "q"), [log.username, log.url, log.permission, log.ipAddress]),
     granted === "1" || granted === "0" ? eq(log.granted, granted === "1") : undefined,
-    DATE_RE.test(from) ? sql`${log.createdAt} >= ${dayStart(from)}` : undefined,
-    DATE_RE.test(to) ? sql`${log.createdAt} < ${dayStart(to)} + interval '1 day'` : undefined,
+    from ? sql`${log.createdAt} >= ${dayStart(from)}` : undefined,
+    to ? sql`${log.createdAt} < ${dayStart(to)} + interval '1 day'` : undefined,
   );
   const page = pageParam(sp);
   const [rows, [{ total }]] = await Promise.all([
@@ -43,19 +41,18 @@ export default async function AccessLogPage({ searchParams }: PageProps<"/access
       .select({
         id: log.id,
         createdAt: log.createdAt,
-        username: user.username,
+        username: log.username,
         url: log.url,
         permission: log.permission,
         granted: log.granted,
         ipAddress: log.ipAddress,
       })
       .from(log)
-      .leftJoin(user, eq(log.userId, user.id))
       .where(where)
       .orderBy(desc(log.createdAt), desc(log.id))
       .limit(PAGE_SIZE)
       .offset((page - 1) * PAGE_SIZE),
-    db.select({ total: count() }).from(log).leftJoin(user, eq(log.userId, user.id)).where(where),
+    db.select({ total: count() }).from(log).where(where),
   ]);
   return (
     <ListPage

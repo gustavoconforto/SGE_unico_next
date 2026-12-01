@@ -575,11 +575,12 @@ Every function and the order they run in for one request: [docs/permissions.md](
 ### Access log (`audit_accesslog`, not in Django)
 
 `requirePermission()` and `requireAdmin()` (as permission `admin`) record every check, granted or denied, through
-`logAccess()` (`src/lib/access-log.ts`): user, permission (`resource.action`), URL, client IP (first hop of
+`logAccess()` (`src/lib/access-log.ts`): user (`user_id`, null once the login is deleted, and `username`, kept), permission (`resource.action`), URL, client IP (first hop of
 `x-forwarded-for`, else `x-real-ip`) and `created_at`. The proxy passes the URL in the `x-request-url` request header;
 the insert runs in `after()`, so it never delays the response, and repeated checks of one permission in a request are
 logged once. `hasPermission()` (sidebar) and portal requests (`requirePortalUser()`) aren't logged. Admins read it on
-`/access-log`. Rows are kept 6 months (LGPD): each write also runs `purgeExpiredAccessLog()`, so there is no cron.
+`/access-log`. Rows are kept 6 months (LGPD): about 1 write in 100 also runs `purgeExpiredAccessLog()`, so there is no
+cron (rows can outlive 6 months briefly on a quiet system).
 
 ### Lists, search and filters
 
