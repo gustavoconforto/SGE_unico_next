@@ -99,13 +99,21 @@ describe.skipIf(!local)("saveRollCall", async () => {
     if (created) await db.delete(levelSubject).where(eq(levelSubject.id, created.id));
   });
 
-  const grid = (status: (id: number, period: number) => string, notes: Record<number, string> = {}) =>
+  const grid = (
+    status: (id: number, period: number) => string,
+    notes: Record<number, string> = {},
+    shown: (id: number, period: number) => string = () => "P",
+    shownNotes: Record<number, string> = {},
+  ) =>
     form(
       Object.fromEntries(
         ids.flatMap((id) => [
           [`status_${id}_1`, status(id, 1)],
+          [`shown_status_${id}_1`, shown(id, 1)],
           [`status_${id}_2`, status(id, 2)],
+          [`shown_status_${id}_2`, shown(id, 2)],
           [`note_${id}`, notes[id] ?? ""],
+          [`shown_note_${id}`, shownNotes[id] ?? ""],
         ]),
       ),
     );
@@ -148,7 +156,12 @@ describe.skipIf(!local)("saveRollCall", async () => {
         date,
         null,
         {},
-        grid(() => "J"),
+        grid(
+          () => "J",
+          {},
+          (id, p) => (id === ids[0] && p === 2 ? "F" : "P"),
+          { [ids[0]]: "saiu às 10h" },
+        ),
       ),
     ).rejects.toThrow("msg=updated");
     expect((await saved()).every((r) => r.status === "J")).toBe(true);
@@ -180,7 +193,11 @@ describe.skipIf(!local)("saveRollCall", async () => {
       date,
       null,
       {},
-      grid(() => "P", Object.fromEntries(ids.map((id) => [id, "nota"]))),
+      grid(
+        () => "P",
+        Object.fromEntries(ids.map((id) => [id, "nota"])),
+        () => "J",
+      ),
     ).catch(() => {});
     await expect(
       saveRollCall(
@@ -188,7 +205,14 @@ describe.skipIf(!local)("saveRollCall", async () => {
         date,
         first,
         {},
-        form({ [`status_${first}_1`]: "F", [`status_${first}_2`]: "J", [`note_${first}`]: "" }),
+        form({
+          [`status_${first}_1`]: "F",
+          [`shown_status_${first}_1`]: "P",
+          [`status_${first}_2`]: "J",
+          [`shown_status_${first}_2`]: "P",
+          [`note_${first}`]: "",
+          [`shown_note_${first}`]: "nota",
+        }),
       ),
     ).rejects.toThrow(`REDIRECT /lessons/excused-absences?enrollment=${first}&date=${date}&msg=updated`);
     expect(await saved()).toEqual(
@@ -226,6 +250,45 @@ describe.skipIf(!local)("saveRollCall", async () => {
       ).formError,
     ).toBe("Não há chamada registrada para o aluno nesta data.");
     expect(await saved()).toEqual([]);
+  });
+
+  it.skipIf(!ready)("refuses a form without the values it showed", async () => {
+    const old = grid(() => "F");
+    old.delete(`shown_status_${ids[0]}_1`);
+    expect((await saveRollCall(classId, date, null, {}, old)).formError).toMatch(/mudaram/);
+    expect(await saved()).toEqual([]);
+  });
+
+  it.skipIf(!ready)("keeps cells and notes saved meanwhile that the user didn't change", async () => {
+    const first = ids[0];
+    await db
+      .delete(attendanceNote)
+      .where(and(inArray(attendanceNote.enrollmentId, ids), eq(attendanceNote.date, date)));
+    await expect(
+      saveRollCall(
+        classId,
+        date,
+        null,
+        {},
+        grid((id, p) => (id === first && p === 2 ? "F" : "P"), { [first]: "saiu às 10h" }),
+      ),
+    ).rejects.toThrow("msg=updated");
+    await expect(
+      saveRollCall(
+        classId,
+        date,
+        null,
+        {},
+        grid((id, p) => (id === first && p === 1 ? "J" : "P")),
+      ),
+    ).rejects.toThrow("msg=updated");
+    expect(await saved()).toEqual(
+      ids.flatMap((id) => [
+        { enrollmentId: id, period: 1, status: id === first ? "J" : "P" },
+        { enrollmentId: id, period: 2, status: id === first ? "F" : "P" },
+      ]),
+    );
+    expect(await notes()).toEqual([{ enrollmentId: first, note: "saiu às 10h" }]);
   });
 
   it.skipIf(!ready)("refuses a day after today", async () => {

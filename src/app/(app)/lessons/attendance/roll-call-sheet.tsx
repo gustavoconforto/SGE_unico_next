@@ -82,6 +82,7 @@ export function RollCallSheet({
                       return (
                         <TableCell key={l.period} className="text-center">
                           <input type="hidden" name={`status_${k}`} value={status} />
+                          <input type="hidden" name={`shown_status_${k}`} value={s.statuses[l.period] ?? "P"} />
                           <button
                             type="button"
                             onClick={(e) => change(e, { [k]: nextStatus(status) })}
@@ -94,6 +95,7 @@ export function RollCallSheet({
                       );
                     })}
                     <TableCell className="min-w-64">
+                      <input type="hidden" name={`shown_note_${s.id}`} value={s.note} />
                       <TextInput
                         name={`note_${s.id}`}
                         defaultValue={state.values?.[`note_${s.id}`] ?? s.note}

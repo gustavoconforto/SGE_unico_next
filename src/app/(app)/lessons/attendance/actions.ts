@@ -8,6 +8,7 @@ import { ATTENDANCE_NOTE_MAX, isAttendanceStatus } from "@/lib/attendance";
 import { requirePermission } from "@/lib/authorization";
 import type { FormState } from "@/lib/form";
 import { formValues, requiredDate } from "@/lib/form";
+import { editedCell, shownName } from "../../grades/score";
 import { seriesClass } from "../data";
 import { excuseError, rollCall, rollCallDateError } from "./data";
 
@@ -15,7 +16,8 @@ const CHANGED = "Os alunos ou as aulas do dia mudaram desde que a página abriu.
 
 /**
  * Saves the class's roll call of `date` (RollCallSheet): `status_<enrollment>_<period>` for each student and lesson,
- * `note_<enrollment>` per student. Lessons and students come from the day, not the form; last write wins.
+ * `note_<enrollment>` per student, each beside its `shown_` value. Lessons and students come from the day, not the form.
+ * Only cells the user changed overwrite a save made meanwhile; untouched ones fill in only what is still missing.
  * With `enrollmentId` (excused absences) only that student's saved day is rewritten; other lessons are kept.
  */
 export async function saveRollCall(
@@ -37,21 +39,23 @@ export async function saveRollCall(
   const excuse = enrollmentId ? excuseError(day, enrollmentId) : null;
   if (excuse) return { formError: excuse, values };
   if (!columns.length || !students.length) return { formError: CHANGED, values };
+  const cell = (enrollment: number, period: number) => `status_${enrollment}_${period}`;
   const rows = students.flatMap((s) =>
     columns.map((l) => ({
       enrollmentId: s.id,
       date,
       period: l.period,
       subjectId: l.subjectId,
-      status: values[`status_${s.id}_${l.period}`] ?? "",
+      status: values[cell(s.id, l.period)] ?? "",
     })),
   );
-  if (!rows.every((r) => isAttendanceStatus(r.status))) return { formError: CHANGED, values };
-  const notes = students.map((s) => ({
-    enrollmentId: s.id,
-    date,
-    note: (values[`note_${s.id}`] ?? "").trim().slice(0, ATTENDANCE_NOTE_MAX),
-  }));
+  if (!rows.every((r) => isAttendanceStatus(r.status) && shownName(cell(r.enrollmentId, r.period)) in values))
+    return { formError: CHANGED, values };
+  const isEdited = (r: (typeof rows)[number]) => editedCell(values, cell(r.enrollmentId, r.period)) !== null;
+  const notes = students.flatMap((s) => {
+    const note = editedCell(values, `note_${s.id}`);
+    return note === null ? [] : [{ enrollmentId: s.id, date, note: note.trim().slice(0, ATTENDANCE_NOTE_MAX) }];
+  });
   const ids = students.map((s) => s.id);
   const now = new Date().toISOString();
   await db.transaction(async (tx) => {
@@ -66,13 +70,22 @@ export async function saveRollCall(
           ),
         ),
       );
-    await tx
-      .insert(attendance)
-      .values(rows)
-      .onConflictDoUpdate({
-        target: [attendance.enrollmentId, attendance.date, attendance.period],
-        set: { subjectId: sql`excluded.subject_id`, status: sql`excluded.status`, updatedAt: now },
-      });
+    const target = [attendance.enrollmentId, attendance.date, attendance.period];
+    const edited = rows.filter(isEdited);
+    const untouched = rows.filter((r) => !isEdited(r));
+    if (edited.length)
+      await tx
+        .insert(attendance)
+        .values(edited)
+        .onConflictDoUpdate({
+          target,
+          set: { subjectId: sql`excluded.subject_id`, status: sql`excluded.status`, updatedAt: now },
+        });
+    if (untouched.length)
+      await tx
+        .insert(attendance)
+        .values(untouched)
+        .onConflictDoUpdate({ target, set: { subjectId: sql`excluded.subject_id` } });
     const written = notes.filter((n) => n.note);
     const blank = notes.filter((n) => !n.note).map((n) => n.enrollmentId);
     if (blank.length)
