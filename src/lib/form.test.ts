@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { decimalField, parseMoney } from "./form";
+import { decimalField, optionalDate, parseMoney, requiredDate } from "./form";
+
+describe("date fields", () => {
+  it("accept a real day and reject one that doesn't exist", () => {
+    expect(requiredDate.safeParse("2028-02-29").success).toBe(true);
+    expect(requiredDate.safeParse("2026-02-30").success).toBe(false);
+    expect(optionalDate.safeParse("2026-04-31").success).toBe(false);
+    expect(optionalDate.parse("")).toBeNull();
+  });
+});
 
 describe("decimalField (pt-BR input)", () => {
   const field = decimalField();

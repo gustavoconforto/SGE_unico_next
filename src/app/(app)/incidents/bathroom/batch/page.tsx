@@ -8,12 +8,10 @@ import { db } from "@/db";
 import { enrollmentsEnrollment as enrollment, studentsStudent as student } from "@/db/schema/app";
 import { classLabel, classOptions, studentName } from "@/app/(app)/enrollments/data";
 import { today } from "@/lib/finance";
-import { param } from "@/lib/list";
+import { dateParam, param } from "@/lib/list";
 import { BatchBathroomForm } from "./batch-form";
 
 export const metadata: Metadata = { title: "Saídas para banheiro em lote" };
-
-const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 /** Step 1 (in the URL): date and class. Step 2: check each student's periods and save. */
 export default async function BatchBathroomPage({ searchParams }: PageProps<"/incidents/bathroom/batch">) {
@@ -21,7 +19,7 @@ export default async function BatchBathroomPage({ searchParams }: PageProps<"/in
   const sp = await searchParams;
   if (!Object.keys(sp).length) redirect(`/incidents/bathroom/batch?date=${today()}`);
   const classes = await classOptions();
-  const date = DATE_RE.test(param(sp, "date")) ? param(sp, "date") : null;
+  const date = dateParam(sp, "date") || null;
   const selected = classes.find((c) => String(c.id) === param(sp, "school_class"));
   const students =
     date && selected

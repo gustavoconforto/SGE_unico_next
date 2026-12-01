@@ -40,7 +40,7 @@ export async function hasPermission<R extends Resource>(resource: R, action: Act
 export async function requireAdmin() {
   const session = await requireSession();
   const granted = roleList(session.user.role).includes("admin");
-  await logAccess(session.user.id, "admin", granted);
+  await logAccess(session.user.id, accessLogName(session.user), "admin", granted);
   if (!granted) redirect("/forbidden");
   return session;
 }
@@ -52,7 +52,9 @@ export async function requireAdmin() {
 export async function requirePermission<R extends Resource>(resource: R, action: Action<R>) {
   const session = await requireSession();
   const granted = await hasPermission(resource, action);
-  await logAccess(session.user.id, `${resource}.${action}`, granted);
+  await logAccess(session.user.id, accessLogName(session.user), `${resource}.${action}`, granted);
   if (!granted) redirect("/forbidden");
   return session;
 }
+
+const accessLogName = (u: { username?: string | null; name: string }) => u.username ?? u.name;

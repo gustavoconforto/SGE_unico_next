@@ -12,14 +12,12 @@ import {
   studentsStudent as student,
 } from "@/db/schema/app";
 import { formatDate } from "@/lib/finance";
-import { PAGE_SIZE, pageParam, param, searchWhere } from "@/lib/list";
+import { PAGE_SIZE, dateParam, pageParam, param, searchWhere } from "@/lib/list";
 import { classCell, studentColumns } from "@/app/(app)/incidents/records";
 import { reasonOptions } from "./reasons/options";
 import { deleteExit } from "./actions";
 
 export const metadata: Metadata = { title: "Liberações" };
-
-const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 export default async function ExitListPage({ searchParams }: PageProps<"/releases">) {
   await requirePermission("releases", "view");
@@ -27,8 +25,8 @@ export default async function ExitListPage({ searchParams }: PageProps<"/release
   const reasonId = Number(param(sp, "reason"));
   const where = and(
     searchWhere(param(sp, "q"), [student.name, student.socialName]),
-    DATE_RE.test(param(sp, "date_from")) ? gte(t.exitDate, param(sp, "date_from")) : undefined,
-    DATE_RE.test(param(sp, "date_to")) ? lte(t.exitDate, param(sp, "date_to")) : undefined,
+    dateParam(sp, "date_from") ? gte(t.exitDate, dateParam(sp, "date_from")) : undefined,
+    dateParam(sp, "date_to") ? lte(t.exitDate, dateParam(sp, "date_to")) : undefined,
     Number.isSafeInteger(reasonId) && reasonId > 0 ? eq(t.reasonId, reasonId) : undefined,
   );
   const page = pageParam(sp);

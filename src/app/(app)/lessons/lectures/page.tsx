@@ -13,15 +13,13 @@ import {
   lessonsLecture as lecture,
 } from "@/db/schema/app";
 import { formatDate } from "@/lib/finance";
-import { PAGE_SIZE, pageParam, param, searchWhere } from "@/lib/list";
+import { PAGE_SIZE, dateParam, pageParam, param, searchWhere } from "@/lib/list";
 import { yearOptions } from "../../classes/options";
 import { subjectOptions } from "../../grades/options";
 import { seriesClasses } from "../data";
 import { deleteLecture } from "./actions";
 
 export const metadata: Metadata = { title: "Diário de classe" };
-
-const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 export default async function LectureListPage({ searchParams }: PageProps<"/lessons/lectures">) {
   await requirePermission("lessons", "view");
@@ -33,8 +31,8 @@ export default async function LectureListPage({ searchParams }: PageProps<"/less
     n("school_class") ? eq(lecture.schoolClassId, n("school_class")!) : undefined,
     n("subject") ? eq(levelSubject.subjectId, n("subject")!) : undefined,
     n("teacher") ? eq(lecture.teacherId, n("teacher")!) : undefined,
-    DATE_RE.test(param(sp, "date_from")) ? gte(lecture.date, param(sp, "date_from")) : undefined,
-    DATE_RE.test(param(sp, "date_to")) ? lte(lecture.date, param(sp, "date_to")) : undefined,
+    dateParam(sp, "date_from") ? gte(lecture.date, dateParam(sp, "date_from")) : undefined,
+    dateParam(sp, "date_to") ? lte(lecture.date, dateParam(sp, "date_to")) : undefined,
   );
   const page = pageParam(sp);
   const [rows, [{ total }], years, classes, subjects, teachers] = await Promise.all([

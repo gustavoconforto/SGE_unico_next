@@ -1,5 +1,5 @@
 import { requirePermission } from "@/lib/authorization";
-import { eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { db } from "@/db";
@@ -14,7 +14,10 @@ export const metadata: Metadata = { title: "Editar ocorrência" };
 export default async function EditRecordPage({ params }: PageProps<"/incidents/[id]/edit">) {
   await requirePermission("incidents", "edit");
   const id = await idParam(params);
-  const [row] = await db.select().from(t).where(eq(t.id, id));
+  const [row] = await db
+    .select()
+    .from(t)
+    .where(and(eq(t.id, id), isNull(t.cancelledAt)));
   if (!row) notFound();
   return (
     <div className="flex flex-col gap-4">

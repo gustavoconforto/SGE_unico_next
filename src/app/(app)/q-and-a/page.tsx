@@ -12,14 +12,12 @@ import {
   studentsStudent as student,
 } from "@/db/schema/app";
 import { formatDate } from "@/lib/finance";
-import { PAGE_SIZE, pageParam, param, searchWhere } from "@/lib/list";
+import { PAGE_SIZE, dateParam, pageParam, param, searchWhere } from "@/lib/list";
 import { subjectOptions } from "../grades/options";
 import { classCell, studentColumns } from "../incidents/records";
 import { deleteQandA } from "./actions";
 
 export const metadata: Metadata = { title: "Plantões" };
-
-const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 export default async function QandAListPage({ searchParams }: PageProps<"/q-and-a">) {
   await requirePermission("qAndA", "view");
@@ -28,8 +26,8 @@ export default async function QandAListPage({ searchParams }: PageProps<"/q-and-
   const where = and(
     searchWhere(param(sp, "q"), [student.name, student.socialName, subject.name]),
     subjectId ? eq(qa.subjectId, subjectId) : undefined,
-    DATE_RE.test(param(sp, "date_from")) ? gte(qa.qAndADate, param(sp, "date_from")) : undefined,
-    DATE_RE.test(param(sp, "date_to")) ? lte(qa.qAndADate, param(sp, "date_to")) : undefined,
+    dateParam(sp, "date_from") ? gte(qa.qAndADate, dateParam(sp, "date_from")) : undefined,
+    dateParam(sp, "date_to") ? lte(qa.qAndADate, dateParam(sp, "date_to")) : undefined,
   );
   const page = pageParam(sp);
   const [rows, [{ total }], subjects] = await Promise.all([

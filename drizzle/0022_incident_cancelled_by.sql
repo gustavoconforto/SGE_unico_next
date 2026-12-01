@@ -1,0 +1,1 @@
+ALTER TABLE "incidents_incident" ADD COLUMN "cancelled_by" text;

@@ -1,6 +1,15 @@
 import { sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { searchTerms, sortParam } from "./list";
+import { dateParam, searchTerms, sortParam } from "./list";
+
+describe("dateParam", () => {
+  it("keeps a real calendar day", () => {
+    expect(dateParam({ d: "2028-02-29" }, "d")).toBe("2028-02-29");
+  });
+  it("drops days that don't exist or aren't YYYY-MM-DD", () => {
+    for (const d of ["2026-02-30", "2026-13-01", "2026-1-01", "x", ""]) expect(dateParam({ d }, "d")).toBe("");
+  });
+});
 
 describe("sortParam", () => {
   const columns = { due: sql`due_date` };

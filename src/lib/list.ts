@@ -2,6 +2,7 @@
 import { notFound } from "next/navigation";
 import { type SQL, asc, desc, ilike, or, sql } from "drizzle-orm";
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
+import { isCalendarDate } from "./form";
 
 export const PAGE_SIZE = 25;
 
@@ -10,6 +11,12 @@ type SearchParams = Record<string, string | string[] | undefined>;
 export function param(searchParams: SearchParams, key: string): string {
   const value = searchParams[key];
   return (Array.isArray(value) ? value[0] : (value ?? "")).trim();
+}
+
+/** A `YYYY-MM-DD` param that is a real calendar day, else "" (Postgres rejects 2026-02-30). */
+export function dateParam(searchParams: SearchParams, key: string): string {
+  const value = param(searchParams, key);
+  return isCalendarDate(value) ? value : "";
 }
 
 /** `?page=` as a 1-based integer, defaulting to 1 for anything invalid. */

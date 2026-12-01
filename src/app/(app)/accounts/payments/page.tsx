@@ -13,20 +13,18 @@ import {
   studentsGuardian as guardian,
 } from "@/db/schema/app";
 import { DIRECTIONS, PAYMENT_METHODS, cardSummary, formatDate, formatMoney, label } from "@/lib/finance";
-import { PAGE_SIZE, pageParam, param, searchWhere } from "@/lib/list";
+import { PAGE_SIZE, dateParam, pageParam, param, searchWhere } from "@/lib/list";
 import { deletePayment } from "./actions";
 
 export const metadata: Metadata = { title: "Baixas" };
-
-const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 export default async function PaymentListPage({ searchParams }: PageProps<"/accounts/payments">) {
   await requirePermission("payments", "view");
   const sp = await searchParams;
   const direction = param(sp, "direction");
   const method = param(sp, "method");
-  const from = param(sp, "paid_from");
-  const to = param(sp, "paid_to");
+  const from = dateParam(sp, "paid_from");
+  const to = dateParam(sp, "paid_to");
   const where = and(
     searchWhere(param(sp, "q"), [
       account.description,
@@ -39,8 +37,8 @@ export default async function PaymentListPage({ searchParams }: PageProps<"/acco
     ]),
     ["R", "P"].includes(direction) ? eq(account.direction, direction) : undefined,
     PAYMENT_METHODS.some(([c]) => c === method) ? eq(payment.method, method) : undefined,
-    DATE_RE.test(from) ? gte(payment.paidAt, from) : undefined,
-    DATE_RE.test(to) ? lte(payment.paidAt, to) : undefined,
+    from ? gte(payment.paidAt, from) : undefined,
+    to ? lte(payment.paidAt, to) : undefined,
   );
   const page = pageParam(sp);
   const from_ = () =>

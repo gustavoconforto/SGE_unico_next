@@ -18,10 +18,11 @@ export function clientIp(requestHeaders: Headers): string | null {
 }
 
 /** Records a permission check after the response is sent; repeated checks in one request are logged once. */
-export const logAccess = cache(async (userId: string, permission: string, granted: boolean) => {
+export const logAccess = cache(async (userId: string, username: string, permission: string, granted: boolean) => {
   const requestHeaders = await headers();
   const row = {
     userId,
+    username,
     permission,
     granted,
     url: requestHeaders.get(REQUEST_URL_HEADER) ?? "",
@@ -29,7 +30,8 @@ export const logAccess = cache(async (userId: string, permission: string, grante
   };
   after(async () => {
     await db.insert(auditAccesslog).values(row);
-    await purgeExpiredAccessLog();
+    // shortcut: purges on ~1% of checks, so rows can outlive 6 months briefly; use a daily cron if LGPD needs it exact
+    if (Math.random() < 0.01) await purgeExpiredAccessLog();
   });
 });
 

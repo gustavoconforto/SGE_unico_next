@@ -122,12 +122,16 @@ export function decimalField<O extends boolean = false>(
   return field as unknown as z.ZodType<O extends true ? string | null : string, string | undefined>;
 }
 
-const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
-export const requiredDate = z.string({ error: REQUIRED }).min(1, REQUIRED).regex(DATE_RE, "Informe uma data válida.");
+/** `YYYY-MM-DD` of a day that exists (2026-02-30 is rejected: Postgres would refuse it). */
+export const isCalendarDate = (v: string) => z.iso.date().safeParse(v).success;
+export const requiredDate = z
+  .string({ error: REQUIRED })
+  .min(1, REQUIRED)
+  .refine(isCalendarDate, "Informe uma data válida.");
 export const optionalDate = z
   .string()
   .default("")
-  .refine((v) => v === "" || DATE_RE.test(v), "Informe uma data válida.")
+  .refine((v) => v === "" || isCalendarDate(v), "Informe uma data válida.")
   .transform((v) => v || null);
 /** Required whole number in [min, max]. */
 export const intField = (min: number, max: number) =>

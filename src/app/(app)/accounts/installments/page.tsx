@@ -29,14 +29,12 @@ import {
   today,
 } from "@/lib/finance";
 import { outstandingSql } from "@/lib/finance-db";
-import { PAGE_SIZE, pageParam, param, searchWhere, sortParam } from "@/lib/list";
+import { PAGE_SIZE, dateParam, pageParam, param, searchWhere, sortParam } from "@/lib/list";
 import { kindOf } from "../kinds";
 
 export const metadata: Metadata = { title: "Parcelas" };
 
 const STATUS_CHOICES = [["pending", "Pendentes"], ["overdue", "Vencidas"], ...INSTALLMENT_STATUSES] as const;
-const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
-
 export default async function InstallmentListPage({ searchParams }: PageProps<"/accounts/installments">) {
   await requirePermission("finance", "view");
   const sp = await searchParams;
@@ -45,8 +43,8 @@ export default async function InstallmentListPage({ searchParams }: PageProps<"/
   const direction = param(sp, "direction");
   // A work queue: opens on what is still owed; "all" shows every status
   const status = param(sp, "status") || "pending";
-  const from = param(sp, "due_from");
-  const to = param(sp, "due_to");
+  const from = dateParam(sp, "due_from");
+  const to = dateParam(sp, "due_to");
   const statusWhere =
     status === "pending"
       ? inArray(installment.status, PENDING_STATUSES)
@@ -65,8 +63,8 @@ export default async function InstallmentListPage({ searchParams }: PageProps<"/
     ]),
     ["R", "P"].includes(direction) ? eq(account.direction, direction) : undefined,
     statusWhere,
-    DATE_RE.test(from) ? gte(installment.dueDate, from) : undefined,
-    DATE_RE.test(to) ? lte(installment.dueDate, to) : undefined,
+    from ? gte(installment.dueDate, from) : undefined,
+    to ? lte(installment.dueDate, to) : undefined,
   );
   const page = pageParam(sp);
   const sort = sortParam(sp, { due: installment.dueDate, amount: installment.amount });

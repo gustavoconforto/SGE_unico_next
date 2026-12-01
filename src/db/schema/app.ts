@@ -1,5 +1,6 @@
 import { pgTable, uniqueIndex, index, foreignKey, unique, bigint, varchar, boolean, timestamp, date, text, check, smallint, integer, numeric, jsonb } from "drizzle-orm/pg-core"
 import { sql } from "drizzle-orm"
+import { user } from "./auth"
 
 
 
@@ -832,6 +833,11 @@ export const incidentsIncident = pgTable("incidents_incident", {
 	enrollmentId: bigint("enrollment_id", { mode: "number" }).notNull(),
 	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
 	incidentTypeId: bigint("incident_type_id", { mode: "number" }).notNull(),
+	// Not in Django: deleting an incident cancels it (who and when) instead of removing the row
+	cancelledAt: timestamp("cancelled_at", { withTimezone: true, mode: 'string' }),
+	cancelledById: text("cancelled_by_id").references(() => user.id, { onDelete: "set null" }),
+	// Username at cancel time: survives the login being deleted (cancelled_by_id goes null)
+	cancelledBy: text("cancelled_by"),
 }, (table) => [
 	index("incidents_incident_enrollment_id_0a261b3c").using("btree", table.enrollmentId.asc().nullsLast().op("int8_ops")),
 	index("incidents_incident_incident_type_id_6cfb12e6").using("btree", table.incidentTypeId.asc().nullsLast().op("int8_ops")),
