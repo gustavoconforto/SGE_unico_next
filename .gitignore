@@ -44,3 +44,6 @@ next-env.d.ts
 # uploaded files (MEDIA_ROOT)
 /media
 django
+
+# ShipStudio metadata
+.shipstudio/
