@@ -1,3 +1,4 @@
+import { randomInt } from "node:crypto";
 // Enrollment money writes against the dev database (gestao-pg), inside one transaction that is rolled back:
 // the contract's installments add up to its net value, the documents checklist doesn't duplicate, and ending
 // the enrollment cancels only OPEN installments due from that day on.
@@ -22,7 +23,7 @@ import { cancelFutureInstallments, createEnrollmentAccount, syncDocuments } from
 
 // Writes rows: never against anything but a local database
 const local = /@(localhost|127\.0\.0\.1)[:/]/.test(process.env.DATABASE_URL ?? "");
-const unique = String(Date.now());
+const unique = String(randomInt(1e12, 1e13));
 
 describe.skipIf(!local)("enrollment account", () => {
   it("creates the contract, syncs documents once, and ending it cancels only future open installments", async () => {

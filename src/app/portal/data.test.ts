@@ -1,3 +1,4 @@
+import { randomInt } from "node:crypto";
 // Guardian portal logins and data scoping against the dev database (gestao-pg): a guardian sees only the
 // students linked to them, and their login is a portal-only role tied to the guardian.
 import "dotenv/config";
@@ -34,7 +35,7 @@ describe.skipIf(!local)("portal (guardians and students)", () => {
   let studentId: number;
   let classId: number;
   let enrollmentId: number;
-  const cpf = String(Date.now()).slice(-11).padStart(11, "9");
+  const cpf = String(randomInt(1e10, 1e11));
 
   beforeAll(async () => {
     const [placed] = await db

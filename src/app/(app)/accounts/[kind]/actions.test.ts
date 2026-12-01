@@ -1,3 +1,4 @@
+import { randomInt } from "node:crypto";
 // AccountForm.clean() + AccountReceivableForm.clean() against the dev database (gestao-pg): a receivable takes only
 // receivable categories and the student's financial guardians, and with no guardian picked it charges the first one.
 import "dotenv/config";
@@ -26,7 +27,7 @@ vi.mock("next/navigation", () => ({
 
 // Writes rows: never against anything but a local database
 const local = /@(localhost|127\.0\.0\.1)[:/]/.test(process.env.DATABASE_URL ?? "");
-const unique = String(Date.now());
+const unique = String(randomInt(1e12, 1e13));
 
 const person = (n: number) => ({
   name: `Test ${n}`,
