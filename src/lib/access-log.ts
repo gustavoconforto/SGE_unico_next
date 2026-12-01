@@ -1,0 +1,46 @@
+import "server-only";
+
+import { lt, sql } from "drizzle-orm";
+import { headers } from "next/headers";
+import { after } from "next/server";
+import { cache } from "react";
+
+import { db } from "@/db";
+import { auditAccesslog } from "@/db/schema/auth";
+
+/** Request header the proxy sets to the path and query being served (Server Components can't read the URL). */
+export const REQUEST_URL_HEADER = "x-request-url";
+
+/** The client's IP: the first hop of `x-forwarded-for`, else `x-real-ip`, else null. */
+export function clientIp(requestHeaders: Headers): string | null {
+  const forwarded = requestHeaders.get("x-forwarded-for")?.split(",")[0]?.trim();
+  return forwarded || requestHeaders.get("x-real-ip")?.trim() || null;
+}
+
+/** Records a permission check after the response is sent; repeated checks in one request are logged once. */
+export const logAccess = cache(async (userId: string, permission: string, granted: boolean) => {
+  const requestHeaders = await headers();
+  const row = {
+    userId,
+    permission,
+    granted,
+    url: requestHeaders.get(REQUEST_URL_HEADER) ?? "",
+    ipAddress: clientIp(requestHeaders),
+  };
+  after(async () => {
+    await db.insert(auditAccesslog).values(row);
+    await purgeExpiredAccessLog();
+  });
+});
+
+/** Deletes rows older than the retention period (6 months); returns how many. */
+export async function purgeExpiredAccessLog(): Promise<number> {
+  const deleted = await db
+    .delete(auditAccesslog)
+    .where(lt(auditAccesslog.createdAt, sql`now() - ${ACCESS_LOG_RETENTION}::interval`))
+    .returning({ id: auditAccesslog.id });
+  return deleted.length;
+}
+
+// IP tied to a user is personal data (LGPD): keep it only this long
+const ACCESS_LOG_RETENTION = "6 months";

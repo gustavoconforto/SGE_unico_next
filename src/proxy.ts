@@ -1,5 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
+import { REQUEST_URL_HEADER } from "@/lib/access-log";
 import { isPortalPath, isPortalUser, PORTAL_HOME, PORTAL_LOGIN, PORTAL_PASSWORD } from "@/lib/portal-paths";
 
 // Better Auth validates the session (signature, expiry; revocation and bans within the cookie cache's 60 s) before any page runs:
@@ -22,7 +23,9 @@ export async function proxy(request: NextRequest) {
     const fresh = await auth.api.getSession({ headers: request.headers, query: { disableCookieCache: true } });
     if (fresh?.user.mustChangePassword) return NextResponse.redirect(new URL(passwordPage, request.url));
   }
-  return NextResponse.next();
+  const requestHeaders = new Headers(request.headers);
+  requestHeaders.set(REQUEST_URL_HEADER, request.nextUrl.pathname + request.nextUrl.search);
+  return NextResponse.next({ request: { headers: requestHeaders } });
 }
 
 const PASSWORD_PAGE = "/account/password";

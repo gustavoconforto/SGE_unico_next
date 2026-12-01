@@ -153,6 +153,7 @@ export const NAV: NavGroup[] = [
     items: [
       { href: "/employees", label: "Funcionários", icon: "badge", permission: ["employees", "view"] },
       { href: "/employees/roles", label: "Cargos", icon: "work", permission: ["employees", "view"] },
+      { href: "/access-log", label: "Log de acesso", icon: "history", permission: ["employees", "view"] },
     ],
   },
   {

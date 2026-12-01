@@ -6,6 +6,7 @@ import { cache } from "react";
 
 import { db } from "@/db";
 import { user } from "@/db/schema/auth";
+import { logAccess } from "@/lib/access-log";
 import { auth } from "@/lib/auth";
 import { type RoleName, roleList, statement } from "@/lib/permissions";
 import { getCurrentSession, requireSession } from "@/lib/session";
@@ -35,13 +36,17 @@ export async function hasPermission<R extends Resource>(resource: R, action: Act
 /** Admin-only screens and actions (employees, logins, roles): no session → /login, not an admin → /forbidden. */
 export async function requireAdmin() {
   const session = await requireSession();
-  if (!roleList(session.user.role).includes("admin")) redirect("/forbidden");
+  const granted = roleList(session.user.role).includes("admin");
+  await logAccess(session.user.id, "admin", granted);
+  if (!granted) redirect("/forbidden");
   return session;
 }
 
 /** Every Server Action and page calls this first: no session → /login, no permission → /forbidden. */
 export async function requirePermission<R extends Resource>(resource: R, action: Action<R>) {
   const session = await requireSession();
-  if (!(await hasPermission(resource, action))) redirect("/forbidden");
+  const granted = await hasPermission(resource, action);
+  await logAccess(session.user.id, `${resource}.${action}`, granted);
+  if (!granted) redirect("/forbidden");
   return session;
 }
