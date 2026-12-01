@@ -27,11 +27,14 @@ user (Better Auth) ── role: "secretaria,professor" (comma-separated) ──�
 
 ## 3. The checks: `src/lib/authorization.ts` (server only)
 
-| Name                                  | What it does                                                                                                    |
-| ------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| `hasPermission(resource, action)`     | Boolean, via `auth.api.userHasPermission`. Pages use it to show or hide parts of the UI.                        |
-| `requirePermission(resource, action)` | **First line of every page and every Server Action.** No session → `/login`, missing permission → `/forbidden`. |
-| `requireAdmin()`                      | Same, for admin-only screens and actions (`/employees`: logins, passwords, roles).                              |
+| Name                                  | What it does                                                                                                                                                           |
+| ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `hasPermission(resource, action)`     | Boolean, via `auth.api.userHasPermission`. Pages use it to show or hide parts of the UI.                                                                               |
+| `requirePermission(resource, action)` | **First line of every page and every Server Action.** No session → `/login`, missing permission → `/forbidden`. Logs the check (`resource.action`), granted or denied. |
+| `requireAdmin()`                      | Same, for admin-only screens and actions (`/employees`: logins, passwords, roles; `/access-log`). Logs the check as `admin`.                                           |
+
+The log is `audit_accesslog`, written by `logAccess()` (`src/lib/access-log.ts`); see ARCHITECTURE.md, "Access log".
+`hasPermission()` isn't logged.
 
 `getCurrentSession()` (cached once per request), `requireSession()` and `<Authenticated>` live in
 `src/lib/session.ts` and check the session only.
@@ -40,11 +43,13 @@ user (Better Auth) ── role: "secretaria,professor" (comma-separated) ──�
 
 ```
 Browser GET /students/12/edit
-├─① src/proxy.ts            no session → /login?next=…; mustChangePassword → /account/password
+├─① src/proxy.ts            no session → /login?next=…; mustChangePassword → /account/password;
+│                            sets the x-request-url request header (the URL the access log records)
 ├─② (app)/layout.tsx         <Authenticated> → requireSession()
 │   └─ <AppSidebar>          each NAV item has a [resource, action]; hidden when the user's roles lack it
 ├─③ page.tsx                 requirePermission("students", "edit"), then hasPermission(...) for optional UI
 └─④ Server Action            requirePermission("students", "edit") first (employees: requireAdmin())
+    └─ after the response    each requirePermission / requireAdmin check is inserted into audit_accesslog
 ```
 
 The proxy checks only the session; each page and action checks its own permission.
