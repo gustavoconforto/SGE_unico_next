@@ -92,6 +92,8 @@ Ported rules keep their Django names in camelCase; find them in the `src/lib/` m
 - Student records tied to a school year (grades, incidents, delays, bathroom permissions, Q&A sessions, pathway
   memberships) point at the **enrollment**, not the student. Their forms list only active enrollments (plus the
   record's current one when editing).
+- Incidents are cancelled, not deleted (not in Django): `cancelled_at` / `cancelled_by_id` / `cancelled_by` (username). Every incident query
+  filters `isNull(cancelledAt)` (ARCHITECTURE.md, "Incident models").
 
 ### Finance
 

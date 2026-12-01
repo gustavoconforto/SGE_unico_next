@@ -1,6 +1,6 @@
 // Concept grades from incidents and delays (incidents/services.py) and the series-wide save
 // (grades/services.py save_series_grades): every subject of the enrollment's series gets the same score.
-import { and, between, count, eq, inArray, sql, sum } from "drizzle-orm";
+import { and, between, count, eq, inArray, isNull, sql, sum } from "drizzle-orm";
 import { connection } from "next/server";
 import { db } from "@/db";
 import {
@@ -46,7 +46,13 @@ export async function conceptGrades(enrollmentIds: number[], bimester: number) {
       .innerJoin(enrollment, eq(incident.enrollmentId, enrollment.id))
       .innerJoin(enrollmentType, eq(enrollment.enrollmentTypeId, enrollmentType.id))
       .innerJoin(year, eq(enrollmentType.schoolYearId, year.id))
-      .where(and(inArray(incident.enrollmentId, enrollmentIds), between(incident.incidentDate, begins, ends)))
+      .where(
+        and(
+          inArray(incident.enrollmentId, enrollmentIds),
+          between(incident.incidentDate, begins, ends),
+          isNull(incident.cancelledAt),
+        ),
+      )
       .groupBy(incident.enrollmentId),
     db
       .select({ id: delay.enrollmentId, total: count() })

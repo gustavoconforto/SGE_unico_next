@@ -175,6 +175,11 @@ The forms share `ActiveEnrollmentFormMixin` (`incidents/forms.py`): the
 enrollment select lists only active enrollments, plus the record's current one
 when editing. The lists search by student name and show the class.
 
+Cancelled incidents (not in Django): "Excluir" on `/incidents` doesn't delete the row; it sets
+`cancelled_at`, `cancelled_by_id` (the staff user; null once that login is deleted) and `cancelled_by` (their
+username, kept). A cancelled incident leaves the list, can't be edited and
+no longer counts toward the concept penalty (`conceptGrades()`); filter with `isNull(cancelledAt)` in any new query.
+
 ### Early exits (`releases_*`, not in Django)
 
 A student let out before the end of the day (Liberações, `src/app/(app)/releases/`). Like the incident models

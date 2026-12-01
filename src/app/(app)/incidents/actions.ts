@@ -1,11 +1,10 @@
 "use server";
 
-import { eq } from "drizzle-orm";
-import { redirect } from "next/navigation";
+import { and, eq, isNull } from "drizzle-orm";
+import { notFound, redirect } from "next/navigation";
 import { z } from "zod";
 import { db } from "@/db";
 import { incidentsIncident as t } from "@/db/schema/app";
-import { deleteAndRedirect } from "@/lib/crud";
 import { FOREIGN_KEY_VIOLATION, pgErrorCode } from "@/lib/db-error";
 import { INVALID_CHOICE, foreignKey, type FormState, parseForm, anotherUrl, formIds, formValues } from "@/lib/form";
 import { requirePermission } from "@/lib/authorization";
@@ -18,7 +17,13 @@ export async function saveRecord(id: number | null, _prev: FormState, formData: 
   await requirePermission("incidents", "edit");
   const { data, values, state } = parseForm(schema, formData);
   if (!data) return state;
-  const [current] = id ? await db.select({ enrollmentId: t.enrollmentId }).from(t).where(eq(t.id, id)) : [];
+  const [current] = id
+    ? await db
+        .select({ enrollmentId: t.enrollmentId })
+        .from(t)
+        .where(and(eq(t.id, id), isNull(t.cancelledAt)))
+    : [];
+  if (id !== null && !current) notFound();
   // Only active enrollments, or the one the record already has (ActiveEnrollmentFormMixin)
   if (!(await enrollmentAllowed(data.enrollmentId, current?.enrollmentId)))
     return { errors: INVALID_ENROLLMENT, values };
@@ -50,7 +55,16 @@ export async function saveBatchRecords(_prev: FormState, formData: FormData): Pr
   redirect("/incidents?msg=incidents_created");
 }
 
+/** Cancels the incident (keeps the row, records who and when); it then leaves lists, edits and penalties. */
 export async function deleteRecord(id: number) {
-  await requirePermission("incidents", "edit");
-  await deleteAndRedirect(() => db.delete(t).where(eq(t.id, id)), "/incidents");
+  const session = await requirePermission("incidents", "edit");
+  await db
+    .update(t)
+    .set({
+      cancelledAt: new Date().toISOString(),
+      cancelledById: session.user.id,
+      cancelledBy: session.user.username ?? session.user.name,
+    })
+    .where(and(eq(t.id, id), isNull(t.cancelledAt)));
+  redirect("/incidents?msg=deleted");
 }
