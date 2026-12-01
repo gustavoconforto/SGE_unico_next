@@ -1,7 +1,7 @@
 // Shared fields of base.models.Person (Employee, Guardian, Student) and the phone helpers
 // from base/templatetags/ui.py + students/forms.py PhoneDigitsMixin.
 import { z } from "zod";
-import { REQUIRED, maxLen, optionalText, requiredText } from "./form";
+import { REQUIRED, maxLen, optionalDate, optionalText, requiredText } from "./form";
 import { UNIQUE_VIOLATION, pgConstraint, pgErrorCode } from "./db-error";
 
 export const SEX_CHOICES = [
@@ -78,11 +78,7 @@ export const personFields = {
     ),
   rg: requiredText(20),
   issuingAuthority: requiredText(20),
-  birthDate: z
-    .string()
-    .default("")
-    .refine((v) => v === "" || /^\d{4}-\d{2}-\d{2}$/.test(v), "Informe uma data válida.")
-    .transform((v) => v || null),
+  birthDate: optionalDate,
   nationality: optionalText(50),
   placeOfBirth: optionalText(50),
   // Employees keep phones as typed (Django has no PhoneDigitsMixin there)
