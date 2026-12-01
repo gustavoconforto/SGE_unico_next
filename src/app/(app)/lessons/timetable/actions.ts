@@ -9,7 +9,7 @@ import type { FormErrors, FormState } from "@/lib/form";
 import { INVALID_CHOICE, formValues } from "@/lib/form";
 import { WEEKDAYS, periodError, weekdayPeriods } from "@/lib/lessons";
 import { requirePermission } from "@/lib/authorization";
-import { classSlots, levelSubjects, seriesClass, teacherClash } from "../data";
+import { classSlots, levelSubjects, seriesClass, teacherClashes } from "../data";
 
 /** The class's whole timetable (TimetableForm): "subject-teacher" per weekday and period; blank = no lesson. */
 export async function saveTimetable(classId: number, _prev: FormState, formData: FormData): Promise<FormState> {
@@ -20,7 +20,14 @@ export async function saveTimetable(classId: number, _prev: FormState, formData:
   const values = formValues(formData);
   const errors: FormErrors = {};
   const removed: number[] = [];
-  const changed: { id?: number; weekday: number; period: number; subjectId: number; teacherId: number }[] = [];
+  const changed: {
+    id?: number;
+    name: string;
+    weekday: number;
+    period: number;
+    subjectId: number;
+    teacherId: number;
+  }[] = [];
   for (const [weekday] of WEEKDAYS)
     for (const [period] of weekdayPeriods(weekday)) {
       const name = `slot_${weekday}_${period}`;
@@ -38,13 +45,16 @@ export async function saveTimetable(classId: number, _prev: FormState, formData:
         continue;
       }
       if (saved && saved.subjectId === subjectId && saved.teacherId === teacherId) continue;
-      const message = periodError(weekday, period) ?? (await teacherClash(c, teacherId, weekday, period));
+      const message = periodError(weekday, period);
       if (message) {
         errors[name] = [message];
         continue;
       }
-      changed.push({ id: saved?.id, weekday, period, subjectId, teacherId });
+      changed.push({ id: saved?.id, name, weekday, period, subjectId, teacherId });
     }
+  (await teacherClashes(c, changed)).forEach((message, i) => {
+    if (message) errors[changed[i].name] = [message];
+  });
   if (Object.keys(errors).length) return { errors, values, formError: "Nada foi salvo." };
   try {
     await db.transaction(async (tx) => {
