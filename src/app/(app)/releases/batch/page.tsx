@@ -7,13 +7,11 @@ import { activeEnrollmentOptions } from "@/app/(app)/enrollments/data";
 import { yearOptions } from "@/app/(app)/classes/options";
 import { currentSchoolYear } from "@/lib/concept-db";
 import { today } from "@/lib/finance";
-import { param } from "@/lib/list";
+import { dateParam, param } from "@/lib/list";
 import { reasonOptions } from "../reasons/options";
 import { BatchExitForm } from "./batch-form";
 
 export const metadata: Metadata = { title: "Liberação em lote" };
-
-const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 /** Step 1 (in the URL): date, school year and motive. Step 2: check the students and save. */
 export default async function BatchExitPage({ searchParams }: PageProps<"/releases/batch">) {
@@ -25,7 +23,7 @@ export default async function BatchExitPage({ searchParams }: PageProps<"/releas
   }
   const [years, reasons] = await Promise.all([yearOptions(), reasonOptions()]);
   // A choice that isn't in its list (deleted, mistyped) counts as not picked
-  const date = DATE_RE.test(param(sp, "date")) ? param(sp, "date") : null;
+  const date = dateParam(sp, "date") || null;
   const yearId = years.find(([id]) => String(id) === param(sp, "school_year"))?.[0] ?? null;
   const reasonId = reasons.find(([id]) => String(id) === param(sp, "reason"))?.[0] ?? null;
   // Re-sorted by the name shown (social name when used), which activeEnrollmentOptions doesn't sort by

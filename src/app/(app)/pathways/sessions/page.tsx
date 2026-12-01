@@ -15,14 +15,13 @@ import {
   pathwaysPathwaysession as session,
 } from "@/db/schema/app";
 import { formatDate } from "@/lib/finance";
-import { PAGE_SIZE, pageParam, param, searchWhere } from "@/lib/list";
+import { PAGE_SIZE, dateParam, pageParam, param, searchWhere } from "@/lib/list";
 import { ref } from "@/lib/sql";
 import { offeringLabel, offeringOptions, offeringYear } from "../data";
 import { deleteSession } from "./actions";
 
 export const metadata: Metadata = { title: "Aulas e chamadas" };
 
-const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const counted = (status: string) =>
   sql<number>`(select count(*) from pathways_pathwayattendance a where a.session_id = ${ref(session.id)} and a.status = ${status})::int`;
 
@@ -33,8 +32,8 @@ export default async function SessionListPage({ searchParams }: PageProps<"/path
   const where = and(
     searchWhere(param(sp, "q"), [pathway.name, offering.name, session.topic]),
     offeringId ? eq(session.offeringId, offeringId) : undefined,
-    DATE_RE.test(param(sp, "date_from")) ? gte(session.date, param(sp, "date_from")) : undefined,
-    DATE_RE.test(param(sp, "date_to")) ? lte(session.date, param(sp, "date_to")) : undefined,
+    dateParam(sp, "date_from") ? gte(session.date, dateParam(sp, "date_from")) : undefined,
+    dateParam(sp, "date_to") ? lte(session.date, dateParam(sp, "date_to")) : undefined,
   );
   const page = pageParam(sp);
   const [rows, [{ total }], offerings] = await Promise.all([

@@ -12,7 +12,7 @@ import {
   studentsStudent as student,
 } from "@/db/schema/app";
 import { formatDate } from "@/lib/finance";
-import { PAGE_SIZE, pageParam, param, searchWhere } from "@/lib/list";
+import { PAGE_SIZE, dateParam, pageParam, param, searchWhere } from "@/lib/list";
 import { DELAY_TYPES } from "@/lib/incidents";
 import { label } from "@/lib/finance";
 import { classCell, studentColumns } from "@/app/(app)/incidents/records";
@@ -20,15 +20,13 @@ import { deleteRecord } from "./actions";
 
 export const metadata: Metadata = { title: "Atrasos" };
 
-const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
-
 export default async function RecordListPage({ searchParams }: PageProps<"/incidents/delays">) {
   await requirePermission("incidents", "view");
   const sp = await searchParams;
   const where = and(
     searchWhere(param(sp, "q"), [student.name, student.socialName]),
-    DATE_RE.test(param(sp, "date_from")) ? gte(t.incidentDate, param(sp, "date_from")) : undefined,
-    DATE_RE.test(param(sp, "date_to")) ? lte(t.incidentDate, param(sp, "date_to")) : undefined,
+    dateParam(sp, "date_from") ? gte(t.incidentDate, dateParam(sp, "date_from")) : undefined,
+    dateParam(sp, "date_to") ? lte(t.incidentDate, dateParam(sp, "date_to")) : undefined,
   );
   const page = pageParam(sp);
   const from = () =>

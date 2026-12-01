@@ -15,7 +15,7 @@ import {
 } from "@/db/schema/app";
 import { accountSituation, formatDate, formatMoney, money, today } from "@/lib/finance";
 import { accountStatusWhere, accountSummary, pendingList } from "@/lib/finance-db";
-import { PAGE_SIZE, pageParam, param, searchWhere, sortParam } from "@/lib/list";
+import { PAGE_SIZE, dateParam, pageParam, param, searchWhere, sortParam } from "@/lib/list";
 import { ref } from "@/lib/sql";
 import { KINDS, kindParam } from "../kinds";
 import { deleteAccount } from "./actions";
@@ -31,8 +31,6 @@ const STATUS_CHOICES = [
   ["cancelled", "Canceladas"],
 ] as const;
 
-const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
-
 export default async function AccountListPage({ params, searchParams }: PageProps<"/accounts/[kind]">) {
   const kind = await kindParam(params);
   await requirePermission(KINDS[kind].resource, "view");
@@ -42,8 +40,8 @@ export default async function AccountListPage({ params, searchParams }: PageProp
   const on = today();
   const q = param(sp, "q");
   const categoryId = Number(param(sp, "category")) || null;
-  const from = param(sp, "issue_from");
-  const to = param(sp, "issue_to");
+  const from = dateParam(sp, "issue_from");
+  const to = dateParam(sp, "issue_to");
   const where = and(
     eq(account.direction, k.direction),
     kind === "receivable"
@@ -51,8 +49,8 @@ export default async function AccountListPage({ params, searchParams }: PageProp
       : searchWhere(q, [account.description, supplier.name, supplier.document, account.notes]),
     categoryId ? eq(account.categoryId, categoryId) : undefined,
     accountStatusWhere(param(sp, "status"), on),
-    DATE_RE.test(from) ? gte(account.issueDate, from) : undefined,
-    DATE_RE.test(to) ? lte(account.issueDate, to) : undefined,
+    from ? gte(account.issueDate, from) : undefined,
+    to ? lte(account.issueDate, to) : undefined,
   );
   const page = pageParam(sp);
   const sort = sortParam(sp, {
