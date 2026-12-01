@@ -1,5 +1,5 @@
 import { requirePermission } from "@/lib/authorization";
-import { and, asc, count, eq, exists, ilike, inArray, or } from "drizzle-orm";
+import { and, asc, count, eq, exists, inArray, or } from "drizzle-orm";
 import type { Metadata } from "next";
 import { FilterSelect } from "@/components/list-controls";
 import { ListPage, ListRow } from "@/components/list-page";
@@ -12,7 +12,7 @@ import {
 } from "@/db/schema/app";
 import { formatMoney, label } from "@/lib/finance";
 import { GRADE_LEVELS } from "@/lib/grades";
-import { PAGE_SIZE, likePattern, pageParam, param } from "@/lib/list";
+import { PAGE_SIZE, pageParam, param, searchWhere } from "@/lib/list";
 import { ref } from "@/lib/sql";
 import { deleteLevelSubject } from "./actions";
 
@@ -23,18 +23,22 @@ export default async function LevelSubjectListPage({ searchParams }: PageProps<"
   const sp = await searchParams;
   const q = param(sp, "q");
   const level = Number(param(sp, "grade_level"));
-  const p = likePattern(q);
   const where = and(
     [1, 2, 3].includes(level) ? eq(levelSubject.gradeLevel, level) : undefined,
     q
       ? or(
-          ilike(subject.name, p),
+          searchWhere(q, [subject.name]),
           exists(
             db
               .select()
               .from(levelSubjectTeachers)
               .innerJoin(employee, eq(levelSubjectTeachers.employeeId, employee.id))
-              .where(and(eq(levelSubjectTeachers.gradelevelsubjectId, ref(levelSubject.id)), ilike(employee.name, p))),
+              .where(
+                and(
+                  eq(levelSubjectTeachers.gradelevelsubjectId, ref(levelSubject.id)),
+                  searchWhere(q, [employee.name]),
+                ),
+              ),
           ),
         )
       : undefined,

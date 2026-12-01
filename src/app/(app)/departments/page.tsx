@@ -1,5 +1,5 @@
 import { requirePermission } from "@/lib/authorization";
-import { and, asc, count, eq, exists, ilike, inArray, or } from "drizzle-orm";
+import { and, asc, count, eq, exists, inArray, or } from "drizzle-orm";
 import type { Metadata } from "next";
 import { ListPage, ListRow } from "@/components/list-page";
 import { db } from "@/db";
@@ -9,7 +9,7 @@ import {
   employeesEmployee as employee,
   gradesSubject as subject,
 } from "@/db/schema/app";
-import { PAGE_SIZE, likePattern, pageParam, param } from "@/lib/list";
+import { PAGE_SIZE, pageParam, param, searchWhere } from "@/lib/list";
 import { ref } from "@/lib/sql";
 import { deleteDepartment } from "./actions";
 
@@ -17,22 +17,21 @@ export const metadata: Metadata = { title: "Departamentos" };
 
 function search(q: string) {
   if (!q) return undefined;
-  const p = likePattern(q);
   // EXISTS instead of joins, so a department matching twice still appears once
   return or(
-    ilike(department.name, p),
+    searchWhere(q, [department.name]),
     exists(
       db
         .select()
         .from(departmentTeachers)
         .innerJoin(employee, eq(departmentTeachers.employeeId, employee.id))
-        .where(and(eq(departmentTeachers.departmentId, ref(department.id)), ilike(employee.name, p))),
+        .where(and(eq(departmentTeachers.departmentId, ref(department.id)), searchWhere(q, [employee.name]))),
     ),
     exists(
       db
         .select()
         .from(subject)
-        .where(and(eq(subject.departmentId, ref(department.id)), ilike(subject.name, p))),
+        .where(and(eq(subject.departmentId, ref(department.id)), searchWhere(q, [subject.name]))),
     ),
   );
 }

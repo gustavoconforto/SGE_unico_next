@@ -1,5 +1,5 @@
 import { requirePermission } from "@/lib/authorization";
-import { and, asc, count, desc, eq, exists, ilike, inArray, or, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, exists, inArray, or, sql } from "drizzle-orm";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { FilterSelect } from "@/components/list-controls";
@@ -13,7 +13,7 @@ import {
   pathwaysPathwayoffering as offering,
   pathwaysPathwayofferingTeachers as offeringTeachers,
 } from "@/db/schema/app";
-import { PAGE_SIZE, likePattern, pageParam, param } from "@/lib/list";
+import { PAGE_SIZE, pageParam, param, searchWhere } from "@/lib/list";
 import { ref } from "@/lib/sql";
 import { yearOptions } from "../../classes/options";
 import { offeringYear, seatsTaken } from "../data";
@@ -27,7 +27,6 @@ export default async function OfferingListPage({ searchParams }: PageProps<"/pat
   await requirePermission("pathways", "view");
   const sp = await searchParams;
   const q = param(sp, "q");
-  const p = likePattern(q);
   const yearId = Number(param(sp, "school_year")) || null;
   const pathwayId = Number(param(sp, "pathway")) || null;
   const where = and(
@@ -35,15 +34,13 @@ export default async function OfferingListPage({ searchParams }: PageProps<"/pat
     pathwayId ? eq(offering.pathwayId, pathwayId) : undefined,
     q
       ? or(
-          ilike(pathway.name, p),
-          ilike(offering.name, p),
-          ilike(offering.schedule, p),
+          searchWhere(q, [pathway.name, offering.name, offering.schedule]),
           exists(
             db
               .select()
               .from(offeringTeachers)
               .innerJoin(employee, eq(offeringTeachers.employeeId, employee.id))
-              .where(and(eq(offeringTeachers.pathwayofferingId, ref(offering.id)), ilike(employee.name, p))),
+              .where(and(eq(offeringTeachers.pathwayofferingId, ref(offering.id)), searchWhere(q, [employee.name]))),
           ),
         )
       : undefined,
