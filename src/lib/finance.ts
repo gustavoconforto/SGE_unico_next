@@ -229,8 +229,6 @@ export function principal(p: PaymentValues): Money {
     .plus(money(p.discount));
 }
 
-export const paidPrincipal = (payments: PaymentValues[]) => payments.reduce((sum, p) => sum.plus(principal(p)), ZERO);
-
 /** Installment.balance(): nothing is owed on a cancelled installment; never negative. */
 export function installmentBalance(amount: Decimal.Value, status: string, paid: Money): Money {
   if (status === InstallmentStatus.CANCELLED) return ZERO;

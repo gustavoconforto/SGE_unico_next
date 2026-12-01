@@ -4,7 +4,7 @@ import { eq, max } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { db } from "@/db";
-import { accountsInstallment as installment } from "@/db/schema/app";
+import { accountsAccount as account, accountsInstallment as installment } from "@/db/schema/app";
 import { FOREIGN_KEY_VIOLATION, UNIQUE_VIOLATION, pgErrorCode } from "@/lib/db-error";
 import { initialStatus } from "@/lib/finance";
 import {
@@ -17,6 +17,7 @@ import {
   requiredDate,
 } from "@/lib/form";
 import { requirePermission } from "@/lib/authorization";
+import { KINDS, kindOf } from "../kinds";
 
 const installmentSchema = z.object({
   accountId: foreignKey,
@@ -29,6 +30,9 @@ export async function createInstallment(_prev: FormState, formData: FormData): P
   await requirePermission("finance", "edit");
   const { data, values, state } = parseForm(installmentSchema, formData);
   if (!data) return state;
+  const [acc] = await db.select({ direction: account.direction }).from(account).where(eq(account.id, data.accountId));
+  if (!acc) return { errors: { accountId: [INVALID_CHOICE] }, values };
+  await requirePermission(KINDS[kindOf(acc.direction)].resource, "edit");
   try {
     // Blank number: the account's next one
     const number =

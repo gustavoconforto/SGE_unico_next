@@ -1,7 +1,6 @@
 "use server";
 
-import { and, asc, eq, ilike, inArray, or } from "drizzle-orm";
-import type { AnyPgColumn } from "drizzle-orm/pg-core";
+import { and, asc, eq, inArray } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { db } from "@/db";
@@ -40,7 +39,7 @@ import {
 } from "@/lib/form";
 import { looksLikeCmc7 } from "@/lib/cmc7";
 import { personFields } from "@/lib/person";
-import { foldSql, likePattern, stripAccents } from "@/lib/list";
+import { searchWhere } from "@/lib/list";
 import { hasPermission, requirePermission } from "@/lib/authorization";
 import { type InstallmentChoice, toChoice } from "./data";
 
@@ -128,9 +127,9 @@ function methodDetails(
 /** The installment search box: pending installments of one direction (ReceivableInstallmentLookupView). */
 export async function searchInstallments(direction: "R" | "P", q: string): Promise<InstallmentChoice[]> {
   await requirePermission("payments", "edit");
+  if (direction === "P") await requirePermission("payables", "edit");
   // Searching every pending installment is reading the book: edit-only staff pay the installment they came with
   if (!(await hasPermission("payments", "view"))) return [];
-  const p = likePattern(stripAccents(q.trim()));
   const rows = await db
     .select({
       id: installment.id,
@@ -150,21 +149,17 @@ export async function searchInstallments(direction: "R" | "P", q: string): Promi
       and(
         eq(account.direction, direction),
         inArray(installment.status, PENDING_STATUSES),
-        q.trim()
-          ? direction === "R"
-            ? orIlike([account.description, guardian.name], p)
-            : orIlike([account.description, supplier.name, supplier.document], p)
-          : undefined,
+        searchWhere(
+          q.trim(),
+          direction === "R"
+            ? [account.description, guardian.name]
+            : [account.description, supplier.name, supplier.document],
+        ),
       ),
     )
     .orderBy(asc(installment.dueDate), asc(installment.id))
     .limit(10);
   return rows.map(toChoice);
-}
-
-/** "agatha" finds "Ágatha": both sides lose their accents. */
-function orIlike(columns: AnyPgColumn[], pattern: string) {
-  return or(...columns.map((c) => ilike(foldSql(c), pattern)));
 }
 
 /**
@@ -179,6 +174,7 @@ export async function savePayment(
   formData: FormData,
 ): Promise<FormState> {
   await requirePermission("payments", "edit");
+  if (direction === "P") await requirePermission("payables", "edit");
   // Without the book (payments.view) only new payments of enrollment installments: the desk at signing
   const book = await hasPermission("payments", "view");
   if (id && !book) redirect("/forbidden");
@@ -248,7 +244,13 @@ export async function savePayment(
 
     // Moving the payment changes the old installment's balance too
     // shortcut: two edits moving payments between the same two installments in opposite directions deadlock; Postgres aborts one and the user resubmits
-    if (previous && !sameAsBefore) await lockInstallment(tx, previous.installmentId);
+    if (previous && !sameAsBefore) {
+      const old = await lockInstallment(tx, previous.installmentId);
+      const [oldAcc] = old
+        ? await tx.select({ direction: account.direction }).from(account).where(eq(account.id, old.accountId))
+        : [];
+      if (oldAcc?.direction !== direction) return { errors: { installmentId: [INVALID_CHOICE] } };
+    }
     if (id) await tx.update(payment).set(fields).where(eq(payment.id, id));
     else await tx.insert(payment).values(rows);
     await refreshInstallmentStatus(tx, data.installmentId);
@@ -388,13 +390,25 @@ export async function saveBatchPayment(_prev: FormState, formData: FormData): Pr
 export async function deletePayment(id: number) {
   await requirePermission("payments", "edit");
   await requirePermission("payments", "view"); // deleting starts from the book's list
-  await db.transaction(async (tx) => {
-    const [row] = await tx.select({ installmentId: payment.installmentId }).from(payment).where(eq(payment.id, id));
-    if (!row) return;
-    // Like savePayment: a payment saved or deleted at the same moment would leave a stale status
-    await lockInstallment(tx, row.installmentId);
-    await tx.delete(payment).where(eq(payment.id, id));
-    await refreshInstallmentStatus(tx, row.installmentId);
-  });
+  const [row] = await db
+    .select({ installmentId: payment.installmentId, direction: account.direction })
+    .from(payment)
+    .innerJoin(installment, eq(payment.installmentId, installment.id))
+    .innerJoin(account, eq(installment.accountId, account.id))
+    .where(eq(payment.id, id));
+  if (row?.direction === "P") await requirePermission("payables", "edit");
+  if (row)
+    await db.transaction(async (tx) => {
+      // Like savePayment: a payment saved or deleted at the same moment would leave a stale status
+      await lockInstallment(tx, row.installmentId);
+      const [deleted] = await tx
+        .delete(payment)
+        .where(eq(payment.id, id))
+        .returning({ installmentId: payment.installmentId });
+      if (!deleted) return;
+      if (deleted.installmentId !== row.installmentId) await lockInstallment(tx, deleted.installmentId);
+      await refreshInstallmentStatus(tx, row.installmentId);
+      if (deleted.installmentId !== row.installmentId) await refreshInstallmentStatus(tx, deleted.installmentId);
+    });
   redirect("/accounts/payments?msg=payment_deleted");
 }

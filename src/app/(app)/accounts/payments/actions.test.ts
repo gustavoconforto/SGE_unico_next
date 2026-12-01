@@ -1,6 +1,7 @@
 // PaymentSaveMixin against the dev database (gestao-pg): the principal must fit the balance, an edit counts the
 // payment's own principal back in, and saving or deleting refreshes the installment's status.
 import "dotenv/config";
+import { randomInt } from "node:crypto";
 import { eq, inArray } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { db } from "@/db";
@@ -10,18 +11,21 @@ import {
   accountsInstallment as installment,
   accountsPayment as payment,
 } from "@/db/schema/app";
-import { deletePayment, saveBatchPayment, savePayment } from "./actions";
+import { deletePayment, saveBatchPayment, savePayment, searchInstallments } from "./actions";
 
-// `book`: holds payments.view; every other permission is granted
-const access = vi.hoisted(() => ({ book: true }));
-vi.mock("@/lib/authorization", () => ({
-  hasPermission: async (resource: string, action: string) => `${resource}.${action}` !== "payments.view" || access.book,
-  requirePermission: async (resource: string, action: string) => {
-    const code = `${resource}.${action}`;
-    if (code === "payments.view" && !access.book) throw new Error("REDIRECT /forbidden");
-    return { user: {} };
-  },
-}));
+// `book`: holds payments.view; `payables`: holds payables.*; every other permission is granted
+const access = vi.hoisted(() => ({ book: true, payables: true }));
+vi.mock("@/lib/authorization", () => {
+  const granted = (resource: string, action: string) =>
+    (`${resource}.${action}` !== "payments.view" || access.book) && (resource !== "payables" || access.payables);
+  return {
+    hasPermission: async (resource: string, action: string) => granted(resource, action),
+    requirePermission: async (resource: string, action: string) => {
+      if (!granted(resource, action)) throw new Error("REDIRECT /forbidden");
+      return { user: {} };
+    },
+  };
+});
 vi.mock("next/navigation", () => ({
   redirect: (url: string) => {
     throw new Error(`REDIRECT ${url}`);
@@ -320,6 +324,40 @@ describe.skipIf(!local)("savePayment / deletePayment", () => {
     expect(await status()).toBe("Q");
     await db.delete(payment).where(eq(payment.installmentId, installmentId));
     await db.update(installment).set({ status: "A" }).where(eq(installment.id, installmentId));
+  });
+
+  it("moving a payment to another installment refreshes both", async () => {
+    const [{ id: other }] = await db
+      .insert(installment)
+      .values({ accountId, number: randomInt(2, 30000), dueDate: "2026-02-10", amount: "100.00", status: "A" })
+      .returning({ id: installment.id });
+    const statusOf = async (id: number) =>
+      (await db.select({ s: installment.status }).from(installment).where(eq(installment.id, id)))[0].s;
+    expect(await save(null, "100,00")).toMatch(/^REDIRECT/);
+    expect(await status()).toBe("Q");
+    const [{ id }] = await db.select({ id: payment.id }).from(payment).where(eq(payment.installmentId, installmentId));
+    const f = form("100,00");
+    f.set("installmentId", String(other));
+    expect(await savePayment(id, "P", null, {}, f).catch((e: Error) => e.message)).toMatch(/^REDIRECT/);
+    expect(await status()).toBe("A");
+    expect(await statusOf(other)).toBe("Q");
+    await deletePayment(id).catch(() => {});
+    expect(await statusOf(other)).toBe("A");
+  });
+
+  it("without payables, refuses searching, paying or deleting payables", async () => {
+    expect(await save(null, "10,00")).toMatch(/^REDIRECT/);
+    const [{ id }] = await db.select({ id: payment.id }).from(payment).where(eq(payment.installmentId, installmentId));
+    access.payables = false;
+    try {
+      await expect(searchInstallments("P", "")).rejects.toThrow("REDIRECT /forbidden");
+      expect(await save(null, "10,00")).toBe("REDIRECT /forbidden");
+      await expect(deletePayment(id)).rejects.toThrow("REDIRECT /forbidden");
+    } finally {
+      access.payables = true;
+    }
+    await deletePayment(id).catch(() => {});
+    expect(await status()).toBe("A");
   });
 
   it("without payments.view, only takes new payments of enrollment installments", async () => {
