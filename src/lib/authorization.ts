@@ -6,6 +6,7 @@ import { cache } from "react";
 
 import { db } from "@/db";
 import { user } from "@/db/schema/auth";
+import { logAccess } from "@/lib/access-log";
 import { auth } from "@/lib/auth";
 import { type RoleName, roleList, statement } from "@/lib/permissions";
 import { getCurrentSession, requireSession } from "@/lib/session";
@@ -42,6 +43,8 @@ export async function requireAdmin() {
 /** Every Server Action and page calls this first: no session → /login, no permission → /forbidden. */
 export async function requirePermission<R extends Resource>(resource: R, action: Action<R>) {
   const session = await requireSession();
-  if (!(await hasPermission(resource, action))) redirect("/forbidden");
+  const granted = await hasPermission(resource, action);
+  await logAccess(session.user.id, `${resource}.${action}`, granted);
+  if (!granted) redirect("/forbidden");
   return session;
 }

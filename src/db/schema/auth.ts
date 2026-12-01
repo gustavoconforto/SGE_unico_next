@@ -73,6 +73,26 @@ export const portalPushsubscription = pgTable(
   (table) => [index("portal_pushsubscription_user_id").on(table.userId)],
 );
 
+// Not Better Auth's: one row per staff permission check, granted or denied (src/lib/access-log.ts)
+export const auditAccesslog = pgTable(
+  "audit_accesslog",
+  {
+    id: bigint({ mode: "number" }).primaryKey().generatedByDefaultAsIdentity(),
+    createdAt: timestamp("created_at", { withTimezone: true, mode: "string" })
+      .notNull()
+      .$defaultFn(() => new Date().toISOString()),
+    userId: text("user_id").references(() => user.id, { onDelete: "set null" }),
+    url: text("url").notNull(),
+    permission: text("permission").notNull(),
+    granted: boolean("granted").notNull(),
+    ipAddress: text("ip_address"),
+  },
+  (table) => [
+    index("audit_accesslog_user_id_created_at").on(table.userId, table.createdAt),
+    index("audit_accesslog_created_at").on(table.createdAt),
+  ],
+);
+
 export const account = pgTable(
   "account",
   {

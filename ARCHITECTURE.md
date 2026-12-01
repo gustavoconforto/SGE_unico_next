@@ -567,6 +567,14 @@ Not in Django (its groups held users and were never checked). Roles live in code
 
 Every function and the order they run in for one request: [docs/permissions.md](docs/permissions.md).
 
+### Access log (`audit_accesslog`, not in Django)
+
+`requirePermission()` records every check, granted or denied, through `logAccess()` (`src/lib/access-log.ts`): user,
+permission (`resource.action`), URL, client IP (first hop of `x-forwarded-for`, else `x-real-ip`) and `created_at`.
+The proxy passes the URL in the `x-request-url` request header; the insert runs in `after()`, so it never delays the
+response, and repeated checks of one permission in a request are logged once. `hasPermission()` (sidebar) and portal
+requests (`requirePortalUser()`) aren't logged. No screen or retention yet.
+
 ### Lists, search and filters
 
 - `<ListPage>` + `<ListRow>` (`src/components/list-page.tsx`): heading, main
