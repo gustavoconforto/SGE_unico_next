@@ -22,7 +22,10 @@ import {
 } from "@/lib/grades";
 
 export async function loadSheet(classId: number, subjectId: number, period: number) {
-  const [c] = await db.select({ gradeLevel: klass.gradeLevel }).from(klass).where(eq(klass.id, classId));
+  const [c] = await db
+    .select({ gradeLevel: klass.gradeLevel, yearId: klass.yearId })
+    .from(klass)
+    .where(eq(klass.id, classId));
   if (!c?.gradeLevel) return null;
   const [offered] = await db
     .select({ id: levelSubject.id })
@@ -81,7 +84,7 @@ export async function loadSheet(classId: number, subjectId: number, period: numb
   const rows = all.filter((r) => !recovery || needsRecovery(r.average));
   // Students whose annual average can't be computed yet (a bimester grade missing): they may still land in recovery
   const unaveraged = recovery ? all.filter((r) => r.average === null).length : 0;
-  return { rows, examTypes, recovery, unaveraged };
+  return { rows, examTypes, recovery, unaveraged, schoolYearId: c.yearId };
 }
 
 export const cellName = (enrollmentId: number, examTypeId: number) => `score_${enrollmentId}_${examTypeId}`;

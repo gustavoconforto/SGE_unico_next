@@ -39,7 +39,7 @@ export async function hasPermission<R extends Resource>(resource: R, action: Act
  */
 export async function requireAdmin() {
   const session = await requireSession();
-  const granted = roleList(session.user.role).includes("admin");
+  const granted = roleList(await currentRole(session.user.id)).includes("admin");
   await logAccess(session.user.id, accessLogName(session.user), "admin", granted);
   if (!granted) redirect("/forbidden");
   return session;

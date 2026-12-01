@@ -32,7 +32,7 @@ export const auth = betterAuth({
   // shortcut: a revoked session or banned user keeps access for up to maxAge seconds; lower it if that matters
   session: { cookieCache: { enabled: true, maxAge: 60 } },
   plugins: [
-    username(),
+    username({ immutableUsername: true }), // usernames sign incident cancellations and the access log
     admin({
       ac,
       roles,

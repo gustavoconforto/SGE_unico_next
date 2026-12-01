@@ -18,7 +18,7 @@ npm run typecheck && npm run lint && npm run build
 npm run db:generate      # migration in drizzle/ after a schema change
 npm run db:migrate       # apply pending migrations
 npm run db:reset         # local only: drop everything, migrate, seed (scripts/seed.mts)
-npm run db:wipe          # any DB (Neon direct URL): drop everything, migrate, `--seed` loads the seed (beta staff training); asks to type the host
+npm run db:wipe          # any DB (Neon direct URL): drop everything, migrate, `--seed` loads the seed (beta staff training, needs a non-default `SEED_PASSWORD`); asks to type the host
 ```
 
 Dev DB: Docker container `gestao-pg` (`npm run dev`, `db:reset` and `db:migrate` start it when `DATABASE_URL` is local; Postgres on localhost:5433, user/pass/db `gestao`), built by `npm run db:reset`.
@@ -119,8 +119,8 @@ Ported rules keep their Django names in camelCase; find them in the `src/lib/` m
   to every subject of the series with `saveSeriesGrades()`.
 - Adjustment (not in Django): an exam type of kind `A` ("Ajuste", staff only) replaces that bimester's grade
   (`bimesterGrade`). Django has no such kind; there the `A` exam type is a recovery exam.
-- Grade locks (not in Django, `src/lib/grade-lock.ts`): staff lock a subject × bimester on `/grades/locks`; then
-  teachers can't edit it, and they never edit `C`, `EX` or `A` (adjustment). Every grade write checks
+- Grade locks (not in Django, `src/lib/grade-lock.ts`): staff lock a school year × subject × bimester on `/grades/locks` (the
+  current school year); then teachers can't edit it in that year, and they never edit `C`, `EX` or `A` (adjustment). Every grade write checks
   `gradeEditError()`; "staff" = holds `grades.manage`.
 
 ### Lessons

@@ -217,8 +217,8 @@ The portal lives in `src/app/portal/`, outside `(app)`, with its own layout, its
 `requirePortalUser()` (`src/app/portal/data.ts`), never `requirePermission()`; it returns the viewer (guardian or
 student), and every query reads only the viewer's students: a guardian's through `students_guardianassociation`, a
 student only themself. Both see the same pages today; guardian-only features check `viewer.kind`. The home shows each student's current-school-year turma and timetable;
-"Ver notas" opens `/portal/notas/[enrollment]` (`loadReportCard`), which counts only locked subject × bimester grades
-(`/grades/locks`, made since the enrollment's school year began), so nobody sees a bimester still being typed.
+"Ver notas" opens `/portal/notas/[enrollment]` (`loadReportCard`), which counts only grades of a subject × bimester locked
+in the enrollment's school year (`/grades/locks`), so nobody sees a bimester still being typed.
 
 | Table                     | Key fields and rules                                                                     |
 | ------------------------- | ---------------------------------------------------------------------------------------- |

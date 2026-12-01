@@ -1,10 +1,9 @@
-import { requirePermission } from "@/lib/authorization";
 import { and, eq, inArray } from "drizzle-orm";
 import type { Metadata } from "next";
 import { db } from "@/db";
 import { accountsAccount as account, accountsInstallment as installment } from "@/db/schema/app";
 import { PENDING_STATUSES, today } from "@/lib/finance";
-import { hasPermission } from "@/lib/authorization";
+import { hasPermission, requirePermission } from "@/lib/authorization";
 import { param } from "@/lib/list";
 import { installmentChoice } from "../data";
 import { PaymentForm } from "../payment-form";
@@ -32,6 +31,7 @@ export default async function NewPaymentPage({ searchParams }: PageProps<"/accou
   const book = await hasPermission("payments", "view");
   const source = found && (book || found.enrollmentId) ? found : undefined;
   const direction = (source?.direction ?? (param(sp, "direction") === "P" ? "P" : "R")) as "R" | "P";
+  if (direction === "P") await requirePermission("payables", "edit");
   const selected = source ? await installmentChoice(source.id) : null;
   const kind = direction === "R" ? "receivable" : "payable";
   // ?enrollment=<id>: came from that enrollment, whose desk may not open the account page

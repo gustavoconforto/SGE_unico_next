@@ -148,25 +148,40 @@ export async function classSlots(classId: number) {
   return db.select().from(slot).where(eq(slot.schoolClassId, classId));
 }
 
-/** A teacher booked in another class of the same year and shift, at the same weekday and period. */
-export async function teacherClash(c: SeriesClass, teacherId: number, weekday: number, period: number) {
-  const [clash] = await db
-    .select({ name: klass.name, gradeLevel: klass.gradeLevel, year: yearOf })
-    .from(slot)
-    .innerJoin(klass, eq(slot.schoolClassId, klass.id))
-    .innerJoin(year, eq(klass.yearId, year.id))
-    .where(
-      and(
-        eq(slot.teacherId, teacherId),
-        eq(slot.weekday, weekday),
-        eq(slot.period, period),
-        eq(klass.yearId, c.yearId),
-        eq(klass.shift, c.shift),
-        ne(klass.id, c.id),
-      ),
-    )
-    .limit(1);
-  return clash
-    ? `O professor já tem aula na turma ${clash.gradeLevel ? `${clash.gradeLevel}º ` : ""}${clash.name} - ${clash.year} neste horário.`
-    : null;
+type Cell = { teacherId: number; weekday: number; period: number };
+
+/** Per cell, in order: the error when its teacher is booked in another class of the same year and shift at that weekday and period, else null. */
+export async function teacherClashes(c: SeriesClass, cells: Cell[]) {
+  const clashes = cells.length
+    ? await db
+        .select({
+          teacherId: slot.teacherId,
+          weekday: slot.weekday,
+          period: slot.period,
+          name: klass.name,
+          gradeLevel: klass.gradeLevel,
+          year: yearOf,
+        })
+        .from(slot)
+        .innerJoin(klass, eq(slot.schoolClassId, klass.id))
+        .innerJoin(year, eq(klass.yearId, year.id))
+        .where(
+          and(
+            or(
+              ...cells.map((x) =>
+                and(eq(slot.teacherId, x.teacherId), eq(slot.weekday, x.weekday), eq(slot.period, x.period)),
+              ),
+            ),
+            eq(klass.yearId, c.yearId),
+            eq(klass.shift, c.shift),
+            ne(klass.id, c.id),
+          ),
+        )
+    : [];
+  return cells.map((x) => {
+    const clash = clashes.find((k) => k.teacherId === x.teacherId && k.weekday === x.weekday && k.period === x.period);
+    return clash
+      ? `O professor já tem aula na turma ${clash.gradeLevel ? `${clash.gradeLevel}º ` : ""}${clash.name} - ${clash.year} neste horário.`
+      : null;
+  });
 }

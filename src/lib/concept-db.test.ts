@@ -1,3 +1,4 @@
+import { randomInt } from "node:crypto";
 // Concept grade against the dev database (gestao-pg): a cancelled incident's penalty doesn't count
 import "dotenv/config";
 import { eq } from "drizzle-orm";
@@ -20,7 +21,7 @@ const { conceptGrades } = await import("./concept-db");
 
 // Writes rows: never against anything but a local database
 const local = /@(localhost|127\.0\.0\.1)[:/]/.test(process.env.DATABASE_URL ?? "");
-const unique = String(Date.now());
+const unique = String(randomInt(1e12, 1e13));
 
 describe.skipIf(!local)("conceptGrades", () => {
   const cleanup: (() => Promise<unknown>)[] = [];

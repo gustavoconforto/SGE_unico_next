@@ -1,10 +1,15 @@
 // Employee logins against the dev database (gestao-pg): a reset signs the user out and forces a new password,
 // and deleting the employee (which deletes the login by FK cascade) is for another admin only.
+import { randomInt } from "node:crypto";
 import "dotenv/config";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { db } from "@/db";
-import { employeesEmployee as employee, employeesEmployeeroletype as role } from "@/db/schema/app";
+import {
+  employeesEmployee as employee,
+  employeesEmployeeroletype as role,
+  studentsGuardian as guardian,
+} from "@/db/schema/app";
 import { session as sessionTable, user } from "@/db/schema/auth";
 import { auth } from "@/lib/auth";
 import { applyLoginPlan, ownerLogin } from "@/lib/login";
@@ -98,7 +103,7 @@ describe.skipIf(!local)("employee logins", () => {
   });
 });
 
-describe("setUserRoles", () => {
+describe.skipIf(!local)("setUserRoles", () => {
   const form = (...roles: string[]) => {
     const f = new FormData();
     for (const r of roles) f.append("role", r);
@@ -124,6 +129,41 @@ describe("setUserRoles", () => {
     } finally {
       setRole.mockRestore();
       caller.user = { id: "", role: "admin" };
+    }
+  });
+
+  it("refuses a guardian's portal login, keeping its role", async () => {
+    const [{ id: guardianId }] = await db
+      .insert(guardian)
+      .values({
+        name: "Test Portal Roles",
+        sex: "M",
+        cpf: String(randomInt(1e10, 1e11)),
+        rg: `r${randomInt(1e12, 1e13)}`,
+        issuingAuthority: "",
+        nationality: "",
+        placeOfBirth: "",
+        phone: "",
+        mobile: "",
+        email: "",
+        address: "",
+        neighborhood: "",
+        city: "",
+        state: "",
+        zipCode: "",
+        maritalStatus: "",
+      })
+      .returning({ id: guardian.id });
+    try {
+      const input = { access: true, username: `g${Date.now()}`, password: "senha-inicial" };
+      await applyLoginPlan("create", { guardianId }, "Test Portal Roles", input, undefined);
+      const login = (await ownerLogin({ guardianId }))!;
+      caller.user = { id: "an-admin", role: "admin" };
+      expect(await run(login.id, form("admin"))).toBe("REDIRECT /forbidden");
+      expect((await ownerLogin({ guardianId }))!.role).toBe("responsavel");
+    } finally {
+      caller.user = { id: "", role: "admin" };
+      await db.delete(guardian).where(eq(guardian.id, guardianId));
     }
   });
 });

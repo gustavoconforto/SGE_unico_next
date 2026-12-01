@@ -28,6 +28,7 @@ export default async function EditPaymentPage({ params }: PageProps<"/accounts/p
     .where(eq(payment.id, id));
   if (!row) notFound();
   const direction = row.direction as "R" | "P";
+  if (direction === "P") await requirePermission("payables", "view");
   const kind = direction === "R" ? "receivable" : "payable";
   return (
     <div className="flex flex-col gap-4">

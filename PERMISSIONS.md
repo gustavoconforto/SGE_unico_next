@@ -41,6 +41,11 @@ Columns: **Adm** admin · **Sec** secretaria · **Fin** financeiro · **Coo** co
 | Categoria financeira | `/accounts/categories`   | `finance.view`  |  ✓  |  ✓  |  ✓  |     |     |
 | Fornecedores         | `/accounts/suppliers`    | `payables.view` |  ✓  |     |  ✓  |     |     |
 
+Baixas and Parcelas cover both directions, but payables still need `payables`: without `payables.view` the Baixas
+list shows receivables only, and searching, recording, editing or deleting a payment of a payable needs
+`payables.edit` (opening one needs `payables.view`). A new installment needs the account's own `finance.edit` or
+`payables.edit`, and the form lists only those accounts.
+
 ## Pedagógico
 
 | Item                | Route                       | Permission        | Adm | Sec | Fin | Coo | Pro |

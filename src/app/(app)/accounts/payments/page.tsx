@@ -1,4 +1,4 @@
-import { requirePermission } from "@/lib/authorization";
+import { hasPermission, requirePermission } from "@/lib/authorization";
 import { and, count, desc, eq, gte, lte } from "drizzle-orm";
 import type { Metadata } from "next";
 import { FilterDate, FilterSelect } from "@/components/list-controls";
@@ -21,7 +21,8 @@ export const metadata: Metadata = { title: "Baixas" };
 export default async function PaymentListPage({ searchParams }: PageProps<"/accounts/payments">) {
   await requirePermission("payments", "view");
   const sp = await searchParams;
-  const direction = param(sp, "direction");
+  const payables = await hasPermission("payables", "view");
+  const direction = payables ? param(sp, "direction") : "R";
   const method = param(sp, "method");
   const from = dateParam(sp, "paid_from");
   const to = dateParam(sp, "paid_to");
@@ -89,7 +90,7 @@ export default async function PaymentListPage({ searchParams }: PageProps<"/acco
         searchPlaceholder="Pesquisar por conta, responsável, fornecedor, observação, cheque ou comprovante..."
         filters={
           <>
-            <FilterSelect name="direction" label="Natureza" options={DIRECTIONS} />
+            {payables && <FilterSelect name="direction" label="Natureza" options={DIRECTIONS} />}
             <FilterSelect name="method" label="Forma de pagamento" options={PAYMENT_METHODS} />
             <div className="flex gap-3">
               <FilterDate name="paid_from" label="Pago a partir de" />
@@ -134,7 +135,7 @@ export default async function PaymentListPage({ searchParams }: PageProps<"/acco
           />
         ))}
       </ListPage>
-      {direction !== "P" && (
+      {payables && direction !== "P" && (
         <div>
           <LinkButton href="/accounts/payments/new?direction=P" color="alternative" size="sm">
             Registrar pagamento a fornecedor

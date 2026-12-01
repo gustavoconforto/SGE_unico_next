@@ -5,7 +5,8 @@
 // gives the same rows.
 // Users go through Better Auth's own API (it hashes the passwords); money goes through the app's rules
 // (createEnrollmentAccount, refreshInstallmentStatus), so balances match what the screens would produce.
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
+import { migrate } from "drizzle-orm/postgres-js/migrator";
 import { auth } from "../src/lib/auth";
 import { db } from "../src/db";
 import * as t from "../src/db/schema/app";
@@ -28,7 +29,8 @@ import { lessonDays } from "../src/lib/pathways";
 import type { RoleName } from "../src/lib/permissions";
 import { nextRegistration } from "../src/lib/students";
 
-export const SEED_PASSWORD = process.env.SEED_PASSWORD ?? "senha1234";
+export const DEFAULT_SEED_PASSWORD = "senha1234";
+export const SEED_PASSWORD = process.env.SEED_PASSWORD ?? DEFAULT_SEED_PASSWORD;
 const USERS: { username: string; name: string; role: RoleName[] }[] = [
   { username: "admin", name: "Administrador", role: ["admin"] },
   { username: "secretaria", name: "Secretaria Escolar", role: ["user", "secretaria"] },
@@ -183,6 +185,16 @@ function person(name: string, sex: "M" | "F", birthYear: number) {
     state: "DF",
     zipCode: "70000000",
   };
+}
+
+/** Drops every schema and re-runs the Drizzle migrations (every row is lost), then loads the seed if `withSeed`. */
+export async function recreateDatabase(withSeed: boolean) {
+  await db.execute(sql`drop schema if exists public cascade`);
+  await db.execute(sql`drop schema if exists drizzle cascade`);
+  await db.execute(sql`create schema public`);
+  await migrate(db, { migrationsFolder: "drizzle" });
+  console.log("Schema recreated from drizzle/.");
+  if (withSeed) await seed();
 }
 
 export async function seed() {

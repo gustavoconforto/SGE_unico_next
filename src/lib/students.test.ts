@@ -73,6 +73,14 @@ describe("personFields.cpf", () => {
   });
 });
 
+describe("personFields.birthDate", () => {
+  it("rejects a day that doesn't exist and stores blank as null", () => {
+    expect(personFields.birthDate.safeParse("2010-02-30").success).toBe(false);
+    expect(personFields.birthDate.parse("2010-02-28")).toBe("2010-02-28");
+    expect(personFields.birthDate.parse("")).toBeNull();
+  });
+});
+
 describe("displayName", () => {
   it("uses the social name only when the student chose it and filled it", () => {
     expect(displayName({ name: "João", socialName: "Joana", useSocialName: true })).toBe("Joana");

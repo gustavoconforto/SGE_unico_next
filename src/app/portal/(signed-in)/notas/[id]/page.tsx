@@ -9,7 +9,7 @@ import { idParam } from "@/lib/list";
 import { PORTAL_HOME } from "@/lib/portal-paths";
 import { loadReportCard, situation } from "../../../../(app)/grades/report";
 import { classShortLabel } from "../../../../(app)/enrollments/data";
-import { viewerEnrollmentYearStart, requirePortalUser } from "../../../data";
+import { viewerEnrollmentYear, requirePortalUser } from "../../../data";
 
 export const metadata: Metadata = { title: "Notas" };
 
@@ -17,9 +17,9 @@ export const metadata: Metadata = { title: "Notas" };
 export default async function PortalGradesPage({ params }: PageProps<"/portal/notas/[id]">) {
   const { viewer } = await requirePortalUser();
   const id = await idParam(params);
-  const yearStart = await viewerEnrollmentYearStart(viewer, id);
-  if (!yearStart) notFound();
-  const locks = await allLocks(yearStart);
+  const schoolYearId = await viewerEnrollmentYear(viewer, id);
+  if (!schoolYearId) notFound();
+  const locks = await allLocks(schoolYearId);
   const card = await loadReportCard(id, (subjectId, period) => locks.has(`${subjectId}:${period}`));
   if (!card) notFound();
   const { enrollment: e, rows } = card;

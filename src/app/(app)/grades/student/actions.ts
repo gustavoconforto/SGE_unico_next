@@ -20,13 +20,10 @@ export async function saveSubjectGrades(
   formData: FormData,
 ): Promise<RowState> {
   await requirePermission("grades", "edit");
-  const [card, staff, locks] = await Promise.all([
-    loadReportCard(enrollmentId),
-    hasPermission("grades", "manage"),
-    allLocks(),
-  ]);
+  const [card, staff] = await Promise.all([loadReportCard(enrollmentId), hasPermission("grades", "manage")]);
   if (!card || card.enrollment.status !== "A" || !card.rows.some((r) => r.subject.id === subjectId))
     return { formError: "Matéria ou matrícula inválida." };
+  const locks = await allLocks(card.enrollment.schoolYearId);
   const periods = [
     ...[1, 2, 3, 4].map((b) => [b, card.examTypes] as const),
     [FINAL_RECOVERY, card.recoveryTypes] as const,

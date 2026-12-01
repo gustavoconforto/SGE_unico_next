@@ -272,15 +272,17 @@ export async function updateEnrollment(id: number, _prev: FormState, formData: F
     enrolledAt: current.enrolledAt,
     adding: false,
   });
-  // Ending the enrollment cancelled its future installments, and nothing brings them back
-  if (ENDED_EARLY.includes(current.status) && !ENDED_EARLY.includes(data.status))
-    errors.status = [
-      `A matrícula está ${label(ENROLLMENT_STATUSES, current.status).toLowerCase()} e suas parcelas futuras foram canceladas; ela não pode voltar a ficar ativa ou concluída.`,
-    ];
   if (Object.keys(errors).length) return { errors, values };
 
   const delivered = new Set(formData.getAll("delivered").map(Number));
-  await db.transaction(async (tx) => {
+  const ended = await db.transaction(async (tx) => {
+    const [{ status }] = await tx
+      .select({ status: enrollment.status })
+      .from(enrollment)
+      .where(eq(enrollment.id, id))
+      .for("update");
+    // Ending the enrollment cancelled its future installments, and nothing brings them back
+    if (ENDED_EARLY.includes(status) && !ENDED_EARLY.includes(data.status)) return status;
     await tx.update(enrollment).set(data).where(eq(enrollment.id, id));
     if (ENDED_EARLY.includes(data.status)) await cancelFutureInstallments(tx, id);
     const docs = await tx
@@ -296,5 +298,14 @@ export async function updateEnrollment(id: number, _prev: FormState, formData: F
           .where(and(eq(enrollmentDocument.id, doc.id), eq(enrollmentDocument.enrollmentId, id)));
     }
   });
+  if (ended)
+    return {
+      errors: {
+        status: [
+          `A matrícula está ${label(ENROLLMENT_STATUSES, ended).toLowerCase()} e suas parcelas futuras foram canceladas; ela não pode voltar a ficar ativa ou concluída.`,
+        ],
+      },
+      values,
+    };
   redirect("/enrollments?msg=updated");
 }

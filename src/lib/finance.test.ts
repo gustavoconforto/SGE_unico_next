@@ -13,7 +13,6 @@ import {
   money,
   initialStatus,
   nextInstallmentStatus,
-  paidPrincipal,
   principal,
   splitValue,
   today,
@@ -110,6 +109,7 @@ describe("payments and status (Payment.principal, Installment.refresh_status)", 
     discount: "0",
     ...extra,
   });
+  const paid = (payments: ReturnType<typeof pay>[]) => payments.reduce((sum, p) => sum.plus(principal(p)), money(0));
 
   it("principal excludes charges and includes the discount", () => {
     expect(
@@ -118,16 +118,16 @@ describe("payments and status (Payment.principal, Installment.refresh_status)", 
   });
 
   it("moves open → partial → paid; cancelled never changes; expired only to paid", () => {
-    expect(nextInstallmentStatus("A", "100.00", paidPrincipal([pay("40.00")]))).toBe("P");
-    expect(nextInstallmentStatus("P", "100.00", paidPrincipal([pay("40.00"), pay("60.00")]))).toBe("Q");
-    expect(nextInstallmentStatus("Q", "100.00", paidPrincipal([]))).toBe("A");
-    expect(nextInstallmentStatus("C", "100.00", paidPrincipal([pay("100.00")]))).toBe("C");
-    expect(nextInstallmentStatus("E", "100.00", paidPrincipal([pay("40.00")]))).toBe("E");
-    expect(nextInstallmentStatus("E", "100.00", paidPrincipal([pay("100.00")]))).toBe("Q");
+    expect(nextInstallmentStatus("A", "100.00", paid([pay("40.00")]))).toBe("P");
+    expect(nextInstallmentStatus("P", "100.00", paid([pay("40.00"), pay("60.00")]))).toBe("Q");
+    expect(nextInstallmentStatus("Q", "100.00", paid([]))).toBe("A");
+    expect(nextInstallmentStatus("C", "100.00", paid([pay("100.00")]))).toBe("C");
+    expect(nextInstallmentStatus("E", "100.00", paid([pay("40.00")]))).toBe("E");
+    expect(nextInstallmentStatus("E", "100.00", paid([pay("100.00")]))).toBe("Q");
   });
 
   it("a zero installment (100% discount) is paid, never open or overdue", () => {
-    expect(nextInstallmentStatus("A", "0.00", paidPrincipal([]))).toBe("Q");
+    expect(nextInstallmentStatus("A", "0.00", paid([]))).toBe("Q");
     expect(initialStatus("0.00")).toBe("Q");
     expect(initialStatus("0.01")).toBe("A");
   });

@@ -116,8 +116,9 @@ commands below reach Neon while `.env` keeps pointing at the local database.
 ### Training data (beta only)
 
 To give the staff a seeded database to practice on, wipe it with `--seed`: it
-loads the same test data as `db:reset`. Set a strong `SEED_PASSWORD`, since the
-seeded logins (`admin`, `secretaria`, ...) are reachable on the public URL.
+loads the same test data as `db:reset`. It refuses to run without a strong
+`SEED_PASSWORD` (not the default `senha1234`), since the seeded logins (`admin`,
+`secretaria`, ...) are reachable on the public URL.
 
 ```bash
 SEED_PASSWORD="<strong password>" DATABASE_URL="<neon direct url>" npm run db:wipe -- --seed
