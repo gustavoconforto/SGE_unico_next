@@ -1,46 +1,98 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-11-17T12:00:00Z",
+  "generatedAt": "2026-12-02T17:29:47Z",
   "title": "Design System: Gestão Escolar",
   "extensions": {
     "colorMeta": {
-      "action-blue": {
+      "action-navy": {
         "role": "primary",
-        "displayName": "Action Blue",
-        "canonical": "#1a56db",
-        "tonalRamp": ["#233876", "#1e429f", "#1a56db", "#1c64f2", "#3f83f8", "#76a9fa", "#c3ddfd", "#ebf5ff"]
+        "displayName": "Action Navy",
+        "canonical": "#1e3a5f",
+        "tonalRamp": ["#0f1f35", "#172d4a", "#1e3a5f", "#284a78", "#3c5f8f", "#5b7ca8", "#b8c8df", "#eef2f8"]
       },
-      "action-blue-deep": { "role": "primary", "displayName": "Action Blue Deep", "canonical": "#1e429f" },
-      "focus-blue": { "role": "primary", "displayName": "Focus Blue", "canonical": "#3f83f8" },
-      "selection-blue": { "role": "primary", "displayName": "Selection Blue", "canonical": "#ebf5ff" },
+      "action-navy-deep": {
+        "role": "primary",
+        "displayName": "Action Navy Deep",
+        "canonical": "#172d4a"
+      },
+      "focus-navy": {
+        "role": "primary",
+        "displayName": "Focus Navy",
+        "canonical": "#3c5f8f"
+      },
+      "selection-navy": {
+        "role": "primary",
+        "displayName": "Selection Navy",
+        "canonical": "#eef2f8"
+      },
       "ink": {
         "role": "neutral",
         "displayName": "Ink",
         "canonical": "#111827",
         "tonalRamp": ["#111827", "#1f2937", "#374151", "#4b5563", "#6b7280", "#9ca3af", "#e5e7eb", "#f9fafb"]
       },
-      "ink-soft": { "role": "neutral", "displayName": "Ink Soft", "canonical": "#374151" },
-      "ink-muted": { "role": "neutral", "displayName": "Ink Muted", "canonical": "#6b7280" },
-      "paper": { "role": "neutral", "displayName": "Paper", "canonical": "#f9fafb" },
-      "panel": { "role": "neutral", "displayName": "Panel", "canonical": "#ffffff" },
-      "hover-gray": { "role": "neutral", "displayName": "Hover Gray", "canonical": "#f3f4f6" },
-      "hairline": { "role": "neutral", "displayName": "Hairline", "canonical": "#e5e7eb" },
-      "field-border": { "role": "neutral", "displayName": "Field Border", "canonical": "#d1d5db" },
+      "ink-soft": {
+        "role": "neutral",
+        "displayName": "Ink Soft",
+        "canonical": "#374151"
+      },
+      "ink-muted": {
+        "role": "neutral",
+        "displayName": "Ink Muted",
+        "canonical": "#6b7280"
+      },
+      "paper": {
+        "role": "neutral",
+        "displayName": "Paper",
+        "canonical": "#f9fafb"
+      },
+      "panel": {
+        "role": "neutral",
+        "displayName": "Panel",
+        "canonical": "#ffffff"
+      },
+      "hover-gray": {
+        "role": "neutral",
+        "displayName": "Hover Gray",
+        "canonical": "#f3f4f6"
+      },
+      "hairline": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "canonical": "#e5e7eb"
+      },
+      "field-border": {
+        "role": "neutral",
+        "displayName": "Field Border",
+        "canonical": "#d1d5db"
+      },
       "alert-red": {
         "role": "state",
         "displayName": "Alert Red",
         "canonical": "#e02424",
         "tonalRamp": ["#771d1d", "#9b1c1c", "#c81e1e", "#e02424", "#f05252", "#f98080", "#fbd5d5", "#fdf2f2"]
       },
-      "alert-red-deep": { "role": "state", "displayName": "Alert Red Deep", "canonical": "#c81e1e" },
-      "alert-red-wash": { "role": "state", "displayName": "Alert Red Wash", "canonical": "#fdf2f2" },
+      "alert-red-deep": {
+        "role": "state",
+        "displayName": "Alert Red Deep",
+        "canonical": "#c81e1e"
+      },
+      "alert-red-wash": {
+        "role": "state",
+        "displayName": "Alert Red Wash",
+        "canonical": "#fdf2f2"
+      },
       "ok-green": {
         "role": "state",
         "displayName": "OK Green",
         "canonical": "#046c4e",
         "tonalRamp": ["#014737", "#03543f", "#046c4e", "#057a55", "#0e9f6e", "#31c48d", "#bcf0da", "#f3faf7"]
       },
-      "ok-green-wash": { "role": "state", "displayName": "OK Green Wash", "canonical": "#def7ec" },
+      "ok-green-wash": {
+        "role": "state",
+        "displayName": "OK Green Wash",
+        "canonical": "#def7ec"
+      },
       "caution-brown": {
         "role": "state",
         "displayName": "Caution Brown",
@@ -49,11 +101,26 @@
       }
     },
     "typographyMeta": {
-      "headline": { "displayName": "Headline", "purpose": "Page title, one per page." },
-      "title": { "displayName": "Title", "purpose": "Section and fieldset headings." },
-      "body": { "displayName": "Body", "purpose": "Table cells, inputs, buttons, most UI text." },
-      "label": { "displayName": "Label", "purpose": "Uppercase table header cells." },
-      "caption": { "displayName": "Caption", "purpose": "Field labels in summaries, help text, record counts." }
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Page title, one per page."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Section headings on detail pages; fieldset legends one step down (1rem)."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Table cells, inputs, buttons, most UI text."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Uppercase table header cells."
+      },
+      "caption": {
+        "displayName": "Caption",
+        "purpose": "Help text, record counts, badges."
+      }
     },
     "shadows": [
       {
@@ -75,9 +142,18 @@
       }
     ],
     "breakpoints": [
-      { "name": "sm", "value": "640px" },
-      { "name": "md", "value": "768px" },
-      { "name": "lg", "value": "1024px" }
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "md",
+        "value": "768px"
+      },
+      {
+        "name": "lg",
+        "value": "1024px"
+      }
     ]
   },
   "components": [
@@ -87,7 +163,7 @@
       "refersTo": "button-primary",
       "description": "The single main action of a view (Novo aluno, Salvar).",
       "html": "<button class=\"ds-btn-primary\">Novo aluno</button>",
-      "css": ".ds-btn-primary { font-family: Geist, system-ui, sans-serif; background: #1a56db; color: #fff; height: 40px; padding: 0 20px; border: 0; border-radius: 8px; font-size: 14px; font-weight: 500; line-height: 20px; cursor: pointer; } .ds-btn-primary:hover { background: #1e429f; } .ds-btn-primary:focus-visible { outline: none; box-shadow: 0 0 0 4px #a4cafe; } .ds-btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }"
+      "css": ".ds-btn-primary { font-family: Geist, system-ui, sans-serif; background: var(--primary-700, #1e3a5f); color: #fff; height: 40px; padding: 0 20px; border: 0; border-radius: 8px; font-size: 14px; font-weight: 500; line-height: 20px; cursor: pointer; } .ds-btn-primary:hover { background: var(--primary-800, #172d4a); } .ds-btn-primary:focus-visible { outline: none; box-shadow: 0 0 0 4px var(--primary-300, #8aa3c6); } .ds-btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }"
     },
     {
       "name": "Alternative Button",
@@ -95,7 +171,7 @@
       "refersTo": "button-alternative",
       "description": "Secondary and row actions (Editar, Cancelar).",
       "html": "<button class=\"ds-btn-alt\">Editar</button>",
-      "css": ".ds-btn-alt { font-family: Geist, system-ui, sans-serif; background: #fff; color: #111827; height: 32px; padding: 0 8px; border: 1px solid #e5e7eb; border-radius: 8px; font-size: 12px; font-weight: 500; cursor: pointer; } .ds-btn-alt:hover { background: #f3f4f6; color: #1a56db; } .ds-btn-alt:focus-visible { outline: none; box-shadow: 0 0 0 4px #f3f4f6; }"
+      "css": ".ds-btn-alt { font-family: Geist, system-ui, sans-serif; background: #fff; color: #111827; height: 32px; padding: 0 8px; border: 1px solid #e5e7eb; border-radius: 8px; font-size: 12px; font-weight: 500; cursor: pointer; } .ds-btn-alt:hover { background: #f3f4f6; color: #111827; } .ds-btn-alt:focus-visible { outline: none; box-shadow: 0 0 0 4px #f3f4f6; }"
     },
     {
       "name": "Text Field",
@@ -103,7 +179,7 @@
       "refersTo": "input",
       "description": "Label above a paper-filled input.",
       "html": "<label class=\"ds-field\"><span class=\"ds-field-label\">CPF</span><input class=\"ds-input\" placeholder=\"000.000.000-00\" inputmode=\"numeric\"></label>",
-      "css": ".ds-field { display: flex; flex-direction: column; gap: 8px; font-family: Geist, system-ui, sans-serif; width: 240px; } .ds-field-label { font-size: 14px; font-weight: 500; color: #111827; } .ds-input { background: #f9fafb; color: #111827; border: 1px solid #d1d5db; border-radius: 8px; padding: 10px; font-size: 14px; line-height: 20px; font-variant-numeric: tabular-nums; caret-color: #1a56db; } .ds-input:focus { outline: none; border-color: #3f83f8; box-shadow: 0 0 0 1px #3f83f8; }"
+      "css": ".ds-field { display: flex; flex-direction: column; gap: 8px; font-family: Geist, system-ui, sans-serif; width: 240px; } .ds-field-label { font-size: 14px; font-weight: 500; color: #111827; } .ds-input { background: #f9fafb; color: #111827; border: 1px solid #d1d5db; border-radius: 8px; padding: 10px; font-size: 14px; line-height: 20px; font-variant-numeric: tabular-nums; caret-color: var(--primary-700, #1e3a5f); } .ds-input:focus { outline: none; border-color: var(--primary-500, #3c5f8f); box-shadow: 0 0 0 1px var(--primary-500, #3c5f8f); }"
     },
     {
       "name": "Status Badge",
@@ -119,7 +195,7 @@
       "refersTo": "nav-item-active",
       "description": "Nested nav item with a Material Symbol; active and hover are gray-100.",
       "html": "<nav class=\"ds-nav\"><a class=\"ds-nav-item\" href=\"#\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\"><path d=\"M3 7l9-4 9 4-9 4-9-4z\"/><path d=\"M7 9v5c0 1.5 2.2 3 5 3s5-1.5 5-3V9\"/></svg>Alunos</a><a class=\"ds-nav-item ds-nav-active\" href=\"#\" aria-current=\"page\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\"><path d=\"M4 6h16M4 12h10M4 18h7\"/></svg>Notas do aluno</a></nav>",
-      "css": ".ds-nav { display: flex; flex-direction: column; gap: 4px; width: 260px; font-family: Geist, system-ui, sans-serif; } .ds-nav-item { display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 32px; border-radius: 8px; color: #111827; font-size: 16px; line-height: 24px; text-decoration: none; } .ds-nav-item svg { color: #4b5563; } .ds-nav-item:hover, .ds-nav-active { background: #f3f4f6; } .ds-nav-item:focus-visible { outline: 2px solid #3f83f8; outline-offset: 2px; }"
+      "css": ".ds-nav { display: flex; flex-direction: column; gap: 4px; width: 260px; font-family: Geist, system-ui, sans-serif; } .ds-nav-item { display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 32px; border-radius: 8px; color: #111827; font-size: 16px; line-height: 24px; text-decoration: none; } .ds-nav-item svg { color: #4b5563; } .ds-nav-item:hover, .ds-nav-active { background: #f3f4f6; } .ds-nav-item:focus-visible { outline: 2px solid var(--primary-500, #3c5f8f); outline-offset: 2px; }"
     },
     {
       "name": "Data Table",
@@ -132,18 +208,18 @@
   ],
   "narrative": {
     "northStar": "The Quiet Office",
-    "overview": "Gestão Escolar is where secretaria, finance, teachers and coordination spend whole working days. The interface recedes: a pale gray floor, white panels that hold the data, one blue for action, and color otherwise reserved for state. Nothing decorative competes with a student's name, a balance or a grade. If a screen draws attention to itself, it is too loud.\n\nIt is built on Flowbite React's light theme over Tailwind 4, used close to stock. Its craft is restraint and consistency: every list looks like every other list, every form like every other form, so someone who learned one screen has learned them all. Density is medium-high: 14px body text, 10px cell padding, tabular numerals wherever numbers stack.\n\nThe product serves Único Educacional today and other schools later. The school's logo and name are tenant content shown in the sidebar, login and letterhead. They never tint the interface.",
+    "overview": "Gestão Escolar is where secretaria, finance, teachers and coordination spend whole working days. The interface recedes: a pale gray floor, white panels that hold the data, one navy for action, and color otherwise reserved for state. Nothing decorative competes with a student's name, a balance or a grade. If a screen draws attention to itself, it is too loud.\n\nIt is built on Flowbite React's light theme over Tailwind 4, used close to stock. Its craft is restraint and consistency: every list looks like every other list, every form like every other form, so someone who learned one screen has learned them all. Density is medium-high: 14px body text, 10px cell padding, tabular numerals wherever numbers stack.\n\nThe product serves Único Educacional today and other schools later. The school's logo and name are tenant content shown in the sidebar, login and letterhead. They never tint the interface.",
     "keyCharacteristics": [
       "Light only: `color-scheme: light`; `dark:` utilities exist but nothing activates them.",
-      "One action color (blue), one typeface (Geist), one radius (8px).",
+      "One action color (navy), one typeface (Geist), one radius (8px).",
       "Color carries state: green active/paid, red overdue/below passing, amber pending/recovery, gray neutral.",
       "White data panels with a soft drop shadow, floating on a gray-50 floor.",
       "Desktop-first density; lists reflow to stacked rows on phones."
     ],
     "rules": [
       {
-        "name": "The One Blue Rule",
-        "body": "Blue means \"you can act here\" (buttons, focus, the caret, the row being edited). It is never a decorative accent or a section color.",
+        "name": "The One Navy Rule",
+        "body": "Navy means \"you can act here\" (buttons, focus, the caret, the row being edited). It is never a decorative accent or a section color, and never an icon color: icons are gray (`ink-muted` at rest, `ink` on hover).",
         "section": "colors"
       },
       {
@@ -162,6 +238,11 @@
         "section": "typography"
       },
       {
+        "name": "The Reading Page Rule",
+        "body": "A page people open to read a record (a profile, not a list or a form) reads at 16px: values 16px/500, labels 14px, section Titles 18px. The data must outweigh the chrome around it (the 16px sidebar, the buttons). Phone numbers on these pages are 16px/600 `tel:` links with a gray `call` icon and a 44px tall target.",
+        "section": "typography"
+      },
+      {
         "name": "The pt-BR Rule",
         "body": "Everything shown is Brazilian Portuguese: comma decimals (2,50), R$ with a thousands dot, dd/mm/aaaa dates, formatted CPF/CEP.",
         "section": "typography"
@@ -173,7 +254,7 @@
       }
     ],
     "dos": [
-      "**Do** keep one primary (blue) button per view; everything else uses the alternative button.",
+      "**Do** keep one primary (navy) button per view; everything else uses the alternative button.",
       "**Do** put data in the white panel with the panel-lift shadow, using `<ListPage>` / `<ListRow>` for lists.",
       "**Do** use `tabular-nums` and right alignment for grades, money and counts.",
       "**Do** use state color only for record state (paid, overdue, below passing, recovery).",
