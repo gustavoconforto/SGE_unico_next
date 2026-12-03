@@ -176,6 +176,13 @@
       "when": 1796138270423,
       "tag": "0024_grade_lock_school_year",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1796297506616,
+      "tag": "0025_qanda_teacher",
+      "breakpoints": true
     }
   ]
 }

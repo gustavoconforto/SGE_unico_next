@@ -6,6 +6,7 @@ import { ListPage, ListRow } from "@/components/list-page";
 import { db } from "@/db";
 import {
   classesClass as klass,
+  employeesEmployee as teacher,
   enrollmentsEnrollment as enrollment,
   gradesSubject as subject,
   qAndAQanda as qa,
@@ -32,12 +33,13 @@ export default async function QandAListPage({ searchParams }: PageProps<"/q-and-
   const page = pageParam(sp);
   const [rows, [{ total }], subjects] = await Promise.all([
     db
-      .select({ id: qa.id, date: qa.qAndADate, subject: subject.name, ...studentColumns })
+      .select({ id: qa.id, date: qa.qAndADate, subject: subject.name, teacher: teacher.name, ...studentColumns })
       .from(qa)
       .innerJoin(enrollment, eq(qa.enrollmentId, enrollment.id))
       .innerJoin(student, eq(enrollment.studentId, student.id))
       .leftJoin(klass, eq(enrollment.schoolClassId, klass.id))
       .innerJoin(subject, eq(qa.subjectId, subject.id))
+      .leftJoin(teacher, eq(qa.teacherId, teacher.id))
       .where(where)
       .orderBy(desc(qa.qAndADate), desc(qa.createdAt))
       .limit(PAGE_SIZE)
@@ -64,14 +66,14 @@ export default async function QandAListPage({ searchParams }: PageProps<"/q-and-
           <FilterDate name="date_to" label="Até" />
         </>
       }
-      headers={["Data", "Aluno", "Turma", "Disciplina"]}
+      headers={["Data", "Aluno", "Turma", "Disciplina", "Professor"]}
       page={page}
       total={total}
     >
       {rows.map((r) => (
         <ListRow
           key={r.id}
-          cells={[formatDate(r.date), r.student, classCell(r), r.subject]}
+          cells={[formatDate(r.date), r.student, classCell(r), r.subject, r.teacher ?? "—"]}
           label={`o plantão de ${r.student}`}
           editHref={`/q-and-a/${r.id}/edit`}
           deleteAction={deleteQandA.bind(null, r.id)}

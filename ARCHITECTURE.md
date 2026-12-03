@@ -239,7 +239,9 @@ unique (school year, `day`), deleted with its year. A day without a row counts a
 
 `QandA` (plantão) records that a student attended a subject's Q&A session:
 enrollment (`related_name="q_and_as"`), subject (`grades.Subject`,
-`related_name="q_and_as"`) and `q_and_a_date`. Like the incident models it
+`related_name="q_and_as"`) and `q_and_a_date`. Not in Django: `teacher_id`
+(employee) records who held the session; nullable for older rows, required by
+the form and limited to the subject's department teachers. Like the incident models it
 points at an enrollment and its form reuses `ActiveEnrollmentFormMixin`. The
 list searches by student or subject name and filters by subject and date range
 (`QandAFilterForm`).

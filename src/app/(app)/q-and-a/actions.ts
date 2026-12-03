@@ -7,12 +7,18 @@ import { db } from "@/db";
 import { qAndAQanda as qa } from "@/db/schema/app";
 import { currentSchoolYear } from "@/lib/concept-db";
 import { deleteAndRedirect } from "@/lib/crud";
-import { type FormState, foreignKey, parseForm, requiredDate, anotherUrl } from "@/lib/form";
+import { INVALID_CHOICE, type FormState, foreignKey, parseForm, requiredDate, anotherUrl } from "@/lib/form";
 import { requirePermission } from "@/lib/authorization";
 import { enrollmentAllowed } from "../enrollments/data";
+import { subjectTeacherIds } from "../grades/options";
 import { INVALID_ENROLLMENT } from "../incidents/records";
 
-const schema = z.object({ enrollmentId: foreignKey, subjectId: foreignKey, qAndADate: requiredDate });
+const schema = z.object({
+  enrollmentId: foreignKey,
+  subjectId: foreignKey,
+  teacherId: foreignKey,
+  qAndADate: requiredDate,
+});
 
 export async function saveQandA(id: number | null, _prev: FormState, formData: FormData): Promise<FormState> {
   await requirePermission("qAndA", "edit");
@@ -22,9 +28,11 @@ export async function saveQandA(id: number | null, _prev: FormState, formData: F
   // Only active enrollments of the current school year, keeping the saved one when editing
   if (!(await enrollmentAllowed(data.enrollmentId, current?.enrollmentId, (await currentSchoolYear())?.id ?? null)))
     return { errors: INVALID_ENROLLMENT, values };
+  if (!(await subjectTeacherIds(data.subjectId)).has(data.teacherId))
+    return { errors: { teacherId: [INVALID_CHOICE] }, values };
   if (id === null) {
     const [row] = await db.insert(qa).values(data).returning({ id: qa.id });
-    const next = anotherUrl("/q-and-a/new", formData, ["subjectId", "qAndADate"], row.id);
+    const next = anotherUrl("/q-and-a/new", formData, ["subjectId", "teacherId", "qAndADate"], row.id);
     if (next) redirect(next);
   } else await db.update(qa).set(data).where(eq(qa.id, id));
   redirect(`/q-and-a?msg=${id === null ? "created" : "updated"}`);

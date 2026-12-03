@@ -1019,6 +1019,8 @@ export const qAndAQanda = pgTable("q_and_a_qanda", {
 	enrollmentId: bigint("enrollment_id", { mode: "number" }).notNull(),
 	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
 	subjectId: bigint("subject_id", { mode: "number" }).notNull(),
+	// Not in Django: the teacher who held the session; null on rows saved before it existed
+	teacherId: bigint("teacher_id", { mode: "number" }),
 }, (table) => [
 	index("q_and_a_qanda_enrollment_id_e3898c9e").using("btree", table.enrollmentId.asc().nullsLast().op("int8_ops")),
 	index("q_and_a_qanda_subject_id_55b28d2f").using("btree", table.subjectId.asc().nullsLast().op("int8_ops")),
@@ -1031,6 +1033,12 @@ export const qAndAQanda = pgTable("q_and_a_qanda", {
 			columns: [table.subjectId],
 			foreignColumns: [gradesSubject.id],
 			name: "q_and_a_qanda_subject_id_55b28d2f_fk_grades_subject_id"
+		}),
+	index("q_and_a_qanda_teacher_id").using("btree", table.teacherId.asc().nullsLast().op("int8_ops")),
+	foreignKey({
+			columns: [table.teacherId],
+			foreignColumns: [employeesEmployee.id],
+			name: "q_and_a_qanda_teacher_id_fk_employees_employee_id"
 		}),
 ]);
 

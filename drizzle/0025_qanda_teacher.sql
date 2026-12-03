@@ -1,0 +1,3 @@
+ALTER TABLE "q_and_a_qanda" ADD COLUMN "teacher_id" bigint;--> statement-breakpoint
+ALTER TABLE "q_and_a_qanda" ADD CONSTRAINT "q_and_a_qanda_teacher_id_fk_employees_employee_id" FOREIGN KEY ("teacher_id") REFERENCES "public"."employees_employee"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+CREATE INDEX "q_and_a_qanda_teacher_id" ON "q_and_a_qanda" USING btree ("teacher_id" int8_ops);
