@@ -9,7 +9,7 @@ import {
 } from "@/db/schema/app";
 import { idParam } from "@/lib/list";
 import { LevelSubjectForm } from "../../level-subject-form";
-import { levelSubjectFormOptions } from "../../options";
+import { subjectTeacherOptions } from "../../../options";
 
 export const metadata: Metadata = { title: "Editar matéria na série" };
 
@@ -22,7 +22,7 @@ export default async function EditLevelSubjectPage({ params }: PageProps<"/grade
       .select({ id: levelSubjectTeachers.employeeId })
       .from(levelSubjectTeachers)
       .where(eq(levelSubjectTeachers.gradelevelsubjectId, id)),
-    levelSubjectFormOptions(),
+    subjectTeacherOptions(),
   ]);
   if (!row) notFound();
   return (
