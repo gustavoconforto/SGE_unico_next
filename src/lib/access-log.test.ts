@@ -3,7 +3,17 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 vi.mock("@/db", () => ({ db: {} }));
 
-const { clientIp } = await import("./access-log");
+const { clientIp, isPrefetch } = await import("./access-log");
+
+describe("isPrefetch", () => {
+  it("is true for every router prefetch kind", () => {
+    for (const value of ["1", "2", "3"]) expect(isPrefetch(new Headers({ "next-router-prefetch": value }))).toBe(true);
+  });
+
+  it("is false for a navigation", () => {
+    expect(isPrefetch(new Headers({ rsc: "1" }))).toBe(false);
+  });
+});
 
 describe("clientIp", () => {
   it("takes the first hop of x-forwarded-for", () => {

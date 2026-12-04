@@ -17,9 +17,15 @@ export function clientIp(requestHeaders: Headers): string | null {
   return forwarded || requestHeaders.get("x-real-ip")?.trim() || null;
 }
 
-/** Records a permission check after the response is sent; repeated checks in one request are logged once. */
+/** Whether the request is a router prefetch (`<Link>` in the viewport or hovered), not a visit. */
+export function isPrefetch(requestHeaders: Headers): boolean {
+  return requestHeaders.has("next-router-prefetch");
+}
+
+/** Records a permission check after the response is sent; repeated checks in one request are logged once, prefetches never. */
 export const logAccess = cache(async (userId: string, username: string, permission: string, granted: boolean) => {
   const requestHeaders = await headers();
+  if (isPrefetch(requestHeaders)) return;
   const row = {
     userId,
     username,
